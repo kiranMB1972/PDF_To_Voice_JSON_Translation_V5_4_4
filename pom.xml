@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.3.5</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.org</groupId>
+    <artifactId>pdf-voice-and-games</artifactId>
+    <version>5.1.0</version>
+    <name>PDF Voice And Games</name>
+    <description>PDF to JSON, translation, Edge Natural voices and car/bike games in one Spring Boot app</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <pdfbox.version>3.0.3</pdfbox.version>
+        <node.version>v20.18.0</node.version>   <!-- installed by the build into .node (profile npm); runs on Windows 10 / 11, Linux, macOS -->
+    </properties>
+
+    <dependencies>
+        <!-- Background jobs: RabbitMQ (optional at run time: jobs.rabbitmq.enabled) -->
+        <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-amqp</artifactId></dependency>
+        <!-- School module (Admin / Student): cloud MySQL (Aiven) + BCrypt password hashing -->
+        <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-data-jpa</artifactId></dependency>
+        <dependency><groupId>com.mysql</groupId><artifactId>mysql-connector-j</artifactId><scope>runtime</scope></dependency>
+        <dependency><groupId>org.springframework.security</groupId><artifactId>spring-security-crypto</artifactId></dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <!-- PDF text extraction (the only PDF library: Tika + POI from the merged variant were never used) -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- V4.4: works with whichever Maven you have (MAVEN_HOME / PATH / mvnw), as long as it is 3.6.3 or newer (Spring Boot 3.3's minimum).
+                 An older Maven stops here with a clear message instead of a confusing error later. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.4.1</version>
+                <executions>
+                    <execution>
+                        <id>require-maven</id>
+                        <goals><goal>enforce</goal></goals>
+                        <configuration>
+                            <rules>
+                                <requireMavenVersion>
+                                    <version>[3.6.3,)</version>
+                                    <message>This project needs Maven 3.6.3 or newer. Update MAVEN_HOME, or just double-click AutoBuild.bat (it uses the bundled Maven Wrapper).</message>
+                                </requireMavenVersion>
+                                <requireJavaVersion>
+                                    <version>[21,)</version>
+                                    <message>This project needs JDK 21 or newer (set JAVA_HOME).</message>
+                                </requireJavaVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.org.pdfplatform.PdfPlatformApplication</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <!-- V4.4.4.3 update - npm is INSTALLED BY THE BUILD and used by it:   mvn -Pnpm generate-resources   (Build_all.bat / AutoBuild.bat do this for you)
+           1. downloads Node.js ${node.version} with its npm into the project folder .node (once; nothing is installed on the PC, no admin rights, PATH untouched)
+           2. npm install            - the tools of package.json
+           3. npm run check:oldedge  - every shipped script must still be readable by an old Microsoft Edge (ES2015 syntax)
+           4. npm run test:js        - the browser tests (js-tests)
+           5. npm run build:web      - builds the React "Non text contents view" (workbench, Vite) into src/main/resources/static/workbench
+         Without -Pnpm the Maven build is pure Java, exactly as before (Application_run.bat therefore starts as fast as before). -->
+    <profiles>
+        <profile>
+            <id>npm</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.github.eirslett</groupId>
+                        <artifactId>frontend-maven-plugin</artifactId>
+                        <version>1.15.1</version>
+                        <configuration>
+                            <nodeVersion>${node.version}</nodeVersion>
+                            <installDirectory>${project.basedir}/.node</installDirectory>
+                            <workingDirectory>${project.basedir}</workingDirectory>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>install-node-and-npm</id>
+                                <phase>initialize</phase>
+                                <goals><goal>install-node-and-npm</goal></goals>
+                            </execution>
+                            <execution>
+                                <id>npm-install</id>
+                                <phase>generate-resources</phase>
+                                <goals><goal>npm</goal></goals>
+                                <configuration><arguments>install --no-audit --no-fund</arguments></configuration>
+                            </execution>
+                            <execution>
+                                <id>npm-check-old-edge</id>
+                                <phase>generate-resources</phase>
+                                <goals><goal>npm</goal></goals>
+                                <configuration><arguments>run check:oldedge</arguments></configuration>
+                            </execution>
+                            <!-- V4.4.4.4: the browser tests (npm run test:js) are no longer run by the build - their long output made the build window slow to scroll.
+                                 Run them by hand when wanted:  npm run test:js   (the old-Edge check above still runs). Old execution kept here:
+                            <execution>
+                                <id>npm-test-js</id>
+                                <phase>generate-resources</phase>
+                                <goals><goal>npm</goal></goals>
+                                <configuration><arguments>run test:js</arguments></configuration>
+                            </execution>
+                            -->
+                            <execution>
+                                <id>npm-build-web</id>
+                                <phase>generate-resources</phase>
+                                <goals><goal>npm</goal></goals>
+                                <configuration><arguments>run build:web</arguments></configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

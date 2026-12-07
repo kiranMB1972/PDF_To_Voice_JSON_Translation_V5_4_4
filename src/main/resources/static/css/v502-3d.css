@@ -1,0 +1,56 @@
+/* V5.0.2 - MORE 3D for the contents of every screen (main page, student screen, School Login / admin). APPEARANCE ONLY, loaded last:
+   only shadows, highlights and embossed text - no size, margin, padding, border width or position is changed, so nothing moves and nothing overlaps.
+   The buttons and drop-downs already had their deep bevel (gold.css, V4.4.4.4.2); this adds the same depth to everything around them.
+   Old Edge (EdgeHTML) friendly: no :is(), no CSS variables inside shadows, no filters, no backdrop-filter. */
+
+/* ---- panels, tool rows, notices, details, chips: a raised slab (light top edge, dark bottom edge, a soft cast shadow underneath) ---- */
+.page .panel, .page .toolgrid, .page .style-json-row, .page .app-slots, .page .notice, .page details, .page .chip {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.18), 0 2px 0 rgba(0,0,0,.22), 0 8px 16px rgba(6,35,70,.38);
+}
+.page .chip { transition: transform .12s ease, box-shadow .12s ease; }
+.page .chip:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,0,0,.2), 0 4px 0 rgba(0,0,0,.25), 0 12px 20px rgba(6,35,70,.45); }
+.page details > summary { text-shadow: 0 1px 0 rgba(255,255,255,.35), 0 -1px 0 rgba(0,0,0,.25); }
+
+/* ---- the text areas (original / reading / JSON text): sunk into the board like an engraved window ---- */
+.page .gold-highlight, .page pre {
+  box-shadow: inset 0 3px 8px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.22), 0 1px 0 rgba(255,255,255,.28);
+}
+
+/* ---- headings: embossed (a light edge under, a dark edge above) - also helps reading on the nature screen ---- */
+.page h1, .page h2, .page h3 {
+  text-shadow: 0 1px 0 rgba(255,255,255,.55), 0 2px 0 rgba(120,80,0,.45), 0 4px 6px rgba(0,0,0,.35);
+}
+.page .two.signboards > div > h2 { text-shadow: 0 1px 0 rgba(255,255,255,.6), 0 2px 3px rgba(80,50,0,.45); }      /* already on gold plates: lighter */
+
+/* ---- text boxes and files: pressed-in fields ---- */
+.page input[type=text], .page input[type=password], .page input[type=number], .page input[type=search], .page input:not([type]), .page textarea,
+.card input, .card textarea, .school-card input, .school-card textarea {
+  box-shadow: inset 0 3px 6px rgba(0,0,0,.35), inset 0 -1px 0 rgba(255,255,255,.35), 0 1px 0 rgba(255,255,255,.4);
+}
+
+/* ---- sliders and progress: a round raised knob on a sunk groove ---- */
+.page input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 6px; background: rgba(60,40,0,.35); box-shadow: inset 0 2px 4px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.4); }
+.page input[type=range]::-webkit-slider-thumb { box-shadow: inset 0 2px 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(90,55,0,.4), 0 3px 6px rgba(0,0,0,.5); }
+.page input[type=range]::-ms-track { height: 8px; border-radius: 6px; background: rgba(60,40,0,.35); border-color: transparent; color: transparent; }
+.page input[type=range]::-ms-thumb { box-shadow: inset 0 2px 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(90,55,0,.4), 0 3px 6px rgba(0,0,0,.5); }
+.page progress { box-shadow: inset 0 2px 4px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.4); border-radius: 6px; }
+
+/* ---- the student screen and the School Login / admin pages: cards become raised slabs ---- */
+.card, .school-card, .login-card, .admin-card, .stu-card {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(0,0,0,.14), 0 3px 0 rgba(0,0,0,.2), 0 12px 24px rgba(6,35,70,.35);
+}
+.card h1, .card h2, .school-card h1, .school-card h2 { text-shadow: 0 1px 0 rgba(255,255,255,.6), 0 3px 4px rgba(0,0,0,.28); }
+.card button, .school-card button, .login-card button, .admin-card button {
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(90,55,0,.35), 0 4px 0 rgba(120,80,0,.55), 0 7px 12px rgba(6,35,70,.45);
+}
+.card button:active:not(:disabled), .school-card button:active:not(:disabled), .login-card button:active:not(:disabled), .admin-card button:active:not(:disabled) {
+  transform: translateY(3px); box-shadow: inset 0 3px 6px rgba(90,55,0,.45), 0 1px 0 rgba(120,80,0,.55);
+}
+
+@media (prefers-reduced-motion: reduce) { .page .chip { transition: none; } .page .chip:hover { transform: none; } }
+@media print { .page .panel, .page .toolgrid, .page .notice, .page details, .page .chip, .page .gold-highlight, .page pre, .page h1, .page h2, .page h3 { box-shadow: none !important; text-shadow: none !important; } }
+
+/* ---- the gold 3D "HD" badge on the "Voice: ..." line (js/hd-voice.js, Edge only) ---- */
+.hd-badge { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 6px; font: 800 .78em/1.5 "Segoe UI", Arial, sans-serif; letter-spacing: .08em; vertical-align: baseline;
+  color: #4a3000; background: linear-gradient(#fff0a6, #e0a82a); text-shadow: 0 1px 0 rgba(255,255,255,.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 -2px 0 rgba(120,80,0,.45), 0 2px 0 rgba(120,80,0,.6), 0 4px 7px rgba(0,0,0,.35); }

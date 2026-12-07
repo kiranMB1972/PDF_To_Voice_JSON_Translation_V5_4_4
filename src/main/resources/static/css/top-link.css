@@ -1,0 +1,6 @@
+/* V4.4.4.4 - NEW file: the "Top of the screen" link (js/top-link.js). Fixed at the lower right, away from the tools; shown only while the "Reading now" boxes or the
+   "Translate JSON & speak" buttons are on screen. */
+.go-top { position: fixed; right: 22px; bottom: 22px; z-index: 900; padding: .55rem 1rem; border-radius: 999px; text-decoration: none; font-weight: 700;
+  color: #14304f; background: linear-gradient(180deg, #ffe680, #ffc400); border: 2px solid #8a6508; box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
+.go-top:hover, .go-top:focus { outline: 3px solid #fff; background: linear-gradient(180deg, #fff0a8, #ffd21f); }
+.go-top[hidden] { display: none; }

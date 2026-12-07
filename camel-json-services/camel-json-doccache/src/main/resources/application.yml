@@ -1,0 +1,19 @@
+# V5.0.2 - camel-json-doccache: readable pages of analysed documents, on the local disk; deleted when it starts and when it stops
+server:
+  port: ${PORT:8103}
+  tomcat:
+    max-http-form-post-size: 4MB
+spring:
+  application:
+    name: camel-json-doccache
+  jmx:
+    enabled: false
+  codec:
+    max-in-memory-size: 4MB
+camel:
+  springboot:
+    name: camel-json-doccache
+    main-run-controller: true
+doccache:
+  folder: ${DOCCACHE_FOLDER:}          # empty = the temp folder of the PC (pdf-voice-doc-cache)
+  max-mb: ${DOCCACHE_MAX_MB:300}       # the oldest document goes first when the folder passes this

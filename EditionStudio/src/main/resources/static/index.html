@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF Voice - Edition Studio</title>
+<style>
+:root{--ink:#16324a;--card:rgba(255,255,255,.88);--edge:rgba(255,255,255,.7)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);background:linear-gradient(135deg,#bfe9ff,#d9f7d0,#fff4c2,#bfe9ff);background-size:300% 300%;animation:flow 18s ease infinite}
+@keyframes flow{0%{background-position:0 50%}50%{background-position:100% 50%}100%{background-position:0 50%}}
+#scene{position:fixed;inset:0;z-index:-1;opacity:0;transition:opacity .9s;pointer-events:none}
+#scene.ready{opacity:1}#scene iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
+body.has-scene{animation:none;background:transparent}
+body.play #scene{z-index:60;pointer-events:auto;opacity:1}body.play #scene iframe{pointer-events:auto}
+body.play>*:not(#scene):not(#back){opacity:0!important;pointer-events:none!important}
+#back{display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:70}
+body.play #back{display:block}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px 24px;background:linear-gradient(90deg,#0e5aa7,#14a38b 60%,#6cc24a);color:#fff;box-shadow:0 6px 18px rgba(0,60,90,.35)}
+header img{height:46px;background:#fff;border-radius:10px;padding:3px 8px;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+header h1{margin:0;font-size:24px;letter-spacing:.5px;text-shadow:0 2px 4px rgba(0,0,0,.3)}
+header small{display:block;font-size:12px;opacity:.9;font-weight:400}
+.tools{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tools select{padding:8px;border-radius:10px;border:0;box-shadow:inset 0 2px 4px rgba(0,0,0,.2)}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid #fff;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.35);display:inline-block}
+main{display:flex;flex-wrap:wrap;gap:20px;padding:20px 24px 90px;max-width:1500px;margin:0 auto}
+section,.card{background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:18px 20px;box-shadow:0 12px 30px rgba(0,50,80,.22),inset 0 1px 0 #fff;flex:1 1 440px}
+h2{margin:0 0 10px;font-size:19px;color:#0e5aa7}
+label{display:block;margin:9px 0 3px;font-weight:600}
+input[type=text],input[type=password],input[type=email],select,textarea{width:100%;padding:9px;border:2px solid #b7d3e6;border-radius:10px;background:#fff;box-shadow:inset 0 2px 4px rgba(0,60,90,.12);font-size:14px}
+input:focus,select:focus,textarea:focus{outline:0;border-color:#14a38b;box-shadow:0 0 0 3px rgba(20,163,139,.25)}
+.chips label{display:inline-block;font-weight:400;margin:4px 12px 4px 0}
+.hint{color:#4b6478;font-size:13px}.future{color:#8a9aa8}
+.b3d{position:relative;border:0;border-radius:12px;padding:10px 18px;margin:10px 8px 0 0;font:700 15px "Segoe UI",Arial;color:#fff;cursor:pointer;background:linear-gradient(#5be08a,#1fa355);box-shadow:0 5px 0 #14773c,0 9px 16px rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.5);text-shadow:0 1px 1px rgba(0,0,0,.35);transition:transform .08s,box-shadow .08s,filter .15s}
+.b3d:hover{filter:brightness(1.1);transform:translateY(-2px)}
+.b3d:active{transform:translateY(4px);box-shadow:0 1px 0 #14773c,0 2px 6px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.4)}
+.b3d.blue{background:linear-gradient(#6bb8ff,#2b78d6);box-shadow:0 5px 0 #1b559c,0 9px 16px rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.5)}
+.b3d.blue:active{box-shadow:0 1px 0 #1b559c,0 2px 6px rgba(0,0,0,.3)}
+.b3d.red{background:linear-gradient(#ff8d8d,#d73a3a);box-shadow:0 5px 0 #9c2323,0 9px 16px rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.5)}
+.b3d.red:active{box-shadow:0 1px 0 #9c2323,0 2px 6px rgba(0,0,0,.3)}
+.b3d.gold{background:linear-gradient(#ffe27a,#f0a800);color:#4a3200;text-shadow:0 1px 0 rgba(255,255,255,.5);box-shadow:0 5px 0 #b27a00,0 9px 16px rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.7)}
+.b3d.small{padding:6px 12px;margin:2px 4px 2px 0;font-size:13px}
+.breathe{animation:breathe 1.3s ease-in-out infinite;z-index:2}
+@keyframes breathe{0%,100%{transform:scale(1);box-shadow:0 5px 0 #14773c,0 0 0 0 rgba(255,214,0,.0),0 9px 16px rgba(0,0,0,.28)}50%{transform:scale(1.14);box-shadow:0 5px 0 #14773c,0 0 0 10px rgba(255,214,0,.55),0 0 28px 10px rgba(255,214,0,.8)}}
+.err{background:#ffe8e8;border:2px solid #e59a9a;border-radius:12px;padding:10px;margin-top:10px}.ok{background:#e4f8ea;border:2px solid #86cf9b;border-radius:12px;padding:10px;margin-top:10px}
+table{width:100%;border-collapse:collapse}td,th{padding:7px 6px;border-bottom:1px solid #d3e3ee;text-align:left;font-size:14px}th{color:#0e5aa7}
+.acts{white-space:nowrap}a.dl{font-weight:700;color:#0e5aa7}
+#login{max-width:420px;margin:60px auto}
+footer{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:14px;padding:6px 14px;background:rgba(255,255,255,.92);box-shadow:0 -4px 14px rgba(0,0,0,.2);font-size:12px;color:#33506a}
+footer img{height:34px}
+/* inside the metal slab of the main page (?embed=1): compact, one column, no own animated scene, no footer */
+.embed body{animation:none;background:linear-gradient(180deg,#d6efff,#e4f8dc)}
+.embed header{padding:8px 12px;gap:8px}.embed header img{height:30px}.embed header h1{font-size:16px}.embed header h1 small{display:none}.embed .tools{display:none}
+.embed main{padding:10px 10px 20px;gap:12px;display:block}.embed section{margin-bottom:12px;padding:12px 14px}.embed footer{display:none}.embed #login{margin:14px auto}
+@media (prefers-reduced-motion:reduce){body{animation:none}.breathe{animation:none;outline:4px solid #ffd600}}
+</style></head><body>
+<div id="scene"></div>
+<button id="back" class="b3d gold" onclick="play(false)">&#8592; Back to Studio</button>
+<header>
+  <img src="brand/webnine-logo.png" alt="WebNine Technology">
+  <h1>PDF Voice &middot; Edition Studio<small>Make a ready-to-run edition for each client - part of V4.4.4.4.4</small></h1>
+  <div class="tools">
+    <select id="scn" onchange="scene(this.value)" title="Screen background"><option value="classic">Classic (soft colours)</option><option value="nature">Nature screen</option><option value="bubbles">Nature + brand bubbles</option></select>
+    <span id="sws"></span>
+    <button class="b3d gold small" id="playBtn" onclick="play(true)" style="display:none">&#129767; Play with bubbles</button>
+  </div>
+</header>
+<div id="login" class="card"><h2>Admin sign-in</h2><label>Admin password</label><input type="password" id="pw" onkeydown="if(event.keyCode===13)login()"><button class="b3d" onclick="login()">Open Studio</button><div id="loginMsg" class="err" style="display:none"></div></div>
+<main id="app" style="display:none">
+<section>
+<h2>1. Create or change a client edition</h2>
+<div class="hint">Pick a ready preset or fill the boxes. Nothing is saved until the check says OK.</div>
+<label>Preset</label><select id="preset" onchange="preset()"><option value="">-- choose --</option><option value="school">School (children, filter always on)</option><option value="elders">Elders (Clear and Loud)</option><option value="youth">Youth (Female Leader)</option><option value="general">General (all modes)</option></select>
+<label>Edition id (small letters, e.g. school-kollegal)</label><input type="text" id="slug">
+<label>Client name</label><input type="text" id="client">
+<label>Contact e-mail (for build notices, optional)</label><input type="email" id="email">
+<label>Contact mobile with country code (optional)</label><input type="text" id="phone" placeholder="+91...">
+<label>Audience modes offered</label><div class="chips" id="aud"></div>
+<label>Default Audience</label><select id="defAud"></select>
+<label><input type="checkbox" id="force"> Always filter pages on the server (always on in this edition)</label>
+<label>Narrator Styles offered (none ticked = all)</label><div class="chips" id="sty"></div>
+<label>Default Style</label><select id="defSty"></select>
+<label>Languages</label><div class="chips" id="lang"></div><div class="hint">Greyed languages are FUTURE (the 22-language plan) and cannot be picked yet.</div>
+<label>Extra blocked words (one per line, any language)</label><textarea id="words" rows="4"></textarea>
+<button class="b3d blue" onclick="check()">Check</button><button class="b3d" onclick="save()">Save edition</button>
+<div id="msg"></div>
+</section>
+<section>
+<h2>2. Editions and builds</h2>
+<div id="tmpl"></div>
+<table id="eds"></table>
+<h2 style="margin-top:18px">Recent builds</h2><table id="bld"></table>
+</section>
+</main>
+<footer><img src="brand/webnine-footer.png" alt=""><span>WebNine Technology &middot; 7/248-O, RamaChandra Mission Road, Kollegal - 571440</span></footer>
+<script>
+
+var AUTH = '', META = null;
+function $(i){return document.getElementById(i);}
+function api(method, url, body){
+  return fetch(url,{method:method,headers:{'Authorization':AUTH,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){
+    if(r.status===401){throw new Error('Wrong admin password.');}
+    return r.json().catch(function(){return {};}).then(function(j){j._status=r.status;return j;});});
+}
+function login(){AUTH='Basic '+btoa('admin:'+$('pw').value);api('GET','/api/studio/meta').then(function(m){META=m;$('login').style.display='none';$('app').style.display='flex';build();refresh();setInterval(function(){refresh();},4000);}).catch(function(e){$('loginMsg').style.display='block';$('loginMsg').textContent=e.message;});}
+function chips(id,list,name,cb){var h='';list.forEach(function(x){var v=x.code||x;var t=x.name||x;var dis=x.active===false?' disabled':'';h+='<label class="'+(dis?'future':'')+'"><input type="checkbox" name="'+name+'" value="'+v+'"'+dis+' onchange="'+cb+'()"> '+t+(dis?' (future)':'')+'</label>';});$(id).innerHTML=h;}
+function build(){chips('aud',META.audiences,'aud','fill');chips('sty',META.styles,'sty','fill');chips('lang',META.languages,'lang','fill');fill();
+  $('tmpl').innerHTML=META.templateMissing.length?'<div class="err">The template folder <b>'+esc(META.templateDir)+'</b> is missing: '+META.templateMissing.join(', ')+'.<br>STUDIO_TEMPLATE_DIR must point to the folder made by Make_Edition.bat general (dist\\PDF_Voice_general in the main project) - not to the Studio folder. Run_All.bat sets this by itself.</div>':'<div class="ok">Template folder is ready.</div>';}
+function vals(n){var o=[],e=document.getElementsByName(n),i;for(i=0;i<e.length;i++)if(e[i].checked)o.push(e[i].value);return o;}
+function setv(n,arr){var e=document.getElementsByName(n),i;for(i=0;i<e.length;i++)e[i].checked=arr.indexOf(e[i].value)>=0;}
+function fill(){var a=vals('aud'),s=vals('sty'),d=$('defAud').value,t=$('defSty').value,h='',i;for(i=0;i<a.length;i++)h+='<option>'+a[i]+'</option>';$('defAud').innerHTML=h;if(a.indexOf(d)>=0)$('defAud').value=d;
+  h='<option value=""></option>';for(i=0;i<s.length;i++)h+='<option>'+s[i]+'</option>';$('defSty').innerHTML=h;if(s.indexOf(t)>=0)$('defSty').value=t;
+  if(a.indexOf('adults')<0){$('force').checked=true;$('force').disabled=true;}else{$('force').disabled=false;}}
+var ACTIVE=function(){var r=[];META.languages.forEach(function(l){if(l.active)r.push(l.code);});return r;};
+function preset(){var p=$('preset').value;if(!p)return;var P={school:[['students'],'students',true,['warm','warmer','mother','bedtime','lullaby','storyteller'],'mother'],elders:[['elders'],'elders',true,['clearloud','warm','mother','warmer'],'clearloud'],youth:[['youth','students'],'youth',true,['leader','warm','warmer','storyteller','mother'],'leader'],general:[['students','elders','youth'],'students',false,[],'']}[p];
+  setv('aud',P[0]);setv('sty',P[3]);setv('lang',ACTIVE());fill();$('defAud').value=P[1];$('defSty').value=P[4];$('force').checked=P[2];}
+function form(){return {slug:$('slug').value,clientName:$('client').value,contactEmail:$('email').value,contactPhone:$('phone').value,audiences:vals('aud'),defaultAudience:$('defAud').value,forceFilter:$('force').checked,styles:vals('sty'),defaultStyle:$('defSty').value,languages:vals('lang'),blockedWords:$('words').value};}
+function show(ok,list){$('msg').innerHTML='<div class="'+(ok?'ok':'err')+'">'+list.join('<br>')+'</div>';}
+function check(){api('POST','/api/studio/editions/validate',form()).then(function(r){show(r.ok,r.ok?['All good.']:r.problems);}).catch(function(e){show(false,[e.message]);});}
+var pulseSlug = null, pulseTimer = null;
+function pulse(slug){pulseSlug=slug;if(pulseTimer)clearTimeout(pulseTimer);pulseTimer=setTimeout(function(){pulseSlug=null;mark();},30000);mark();
+  var b=document.querySelector('[data-build="'+slug+'"]');if(b){try{b.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){b.scrollIntoView();}try{b.focus();}catch(e2){}}}
+function mark(){var all=document.querySelectorAll('[data-build]'),i;for(i=0;i<all.length;i++){var on=pulseSlug&&all[i].getAttribute('data-build')===pulseSlug;all[i].className=all[i].className.replace(/\s*breathe/g,'')+(on?' breathe':'');}}
+function save(){api('POST','/api/studio/editions',form()).then(function(r){if(r._status===200){show(true,['Saved. Now press the glowing <b>Build ZIP</b> button on the right &#10140;']);var slug=r.slug;refresh().then(function(){pulse(slug);});}else show(false,r.problems||[r.error||'Could not save.']);}).catch(function(e){show(false,[e.message]);});}
+function load(slug){api('GET','/api/studio/editions').then(function(l){l.forEach(function(e){if(e.slug===slug){$('slug').value=e.slug;$('client').value=e.clientName;$('email').value=e.contactEmail||'';$('phone').value=e.contactPhone||'';setv('aud',(e.audiences||'').split(','));setv('sty',(e.styles||'').split(','));setv('lang',(e.languages||'').split(','));fill();$('defAud').value=e.defaultAudience;$('defSty').value=e.defaultStyle||'';$('force').checked=e.forceFilter;$('words').value=e.blockedWords||'';}});});}
+function startBuild(slug){pulseSlug=null;mark();api('POST','/api/studio/editions/'+slug+'/builds').then(function(r){if(r._status>=300)alert(r.error||'Could not start.');refresh();});}
+function del(slug){if(confirm('Delete edition '+slug+'? Built ZIPs stay on disk.'))api('DELETE','/api/studio/editions/'+slug).then(refresh);}
+function refresh(){var p1=api('GET','/api/studio/editions').then(function(l){var h='<tr><th>Edition</th><th>Client</th><th></th></tr>';l.forEach(function(e){h+='<tr><td>'+esc(e.slug)+'</td><td>'+esc(e.clientName)+'</td><td class="acts"><button class="b3d blue" onclick="load(\''+e.slug+'\')">Edit</button><button class="b3d go'+(pulseSlug===e.slug?' breathe':'')+'" data-build="'+e.slug+'" onclick="startBuild(\''+e.slug+'\')">Build ZIP</button><button class="b3d red" onclick="del(\''+e.slug+'\')">Delete</button></td></tr>';});$('eds').innerHTML=h;});
+  var p2=api('GET','/api/studio/builds').then(function(l){var h='<tr><th>#</th><th>Edition</th><th>Status</th><th></th></tr>';l.forEach(function(b){h+='<tr><td>'+b.id+'</td><td>'+esc(b.editionSlug)+'</td><td>'+b.status+(b.status==='FAILED'?' - '+esc(b.message):'')+'</td><td>'+(b.status==='DONE'?'<a class="dl" href="#" onclick="dl('+b.id+');return false">&#11015; Download</a>':'')+'</td></tr>';});$('bld').innerHTML=h;});return Promise.all([p1,p2]);}
+function dl(id){fetch('/api/studio/builds/'+id+'/download',{headers:{'Authorization':AUTH}}).then(function(r){return r.blob().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='client-edition-'+id+'.zip';document.body.appendChild(a);a.click();document.body.removeChild(a);});});}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* ---- look and feel: screen background (kept in this browser only) ---- */
+var SCN='pdfvoice.studio.screen',COLORS=[['#bfe9ff','Sky'],['#d9f7d0','Mint'],['#fff4c2','Sun'],['#f8d7ff','Lilac'],['#ffd9c2','Peach']],frame=null;
+function sget(){try{return JSON.parse(localStorage.getItem(SCN))||{};}catch(e){return {};}}
+function sput(v){try{localStorage.setItem(SCN,JSON.stringify(v));}catch(e){}}
+function reduced(){try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
+function scene(mode,color){var s=sget();if(mode)s.mode=mode;if(color)s.color=color;sput(s);applyScene();}
+function applyScene(){var s=sget(),mode=(document.documentElement.className.indexOf('embed')>=0)?'classic':(s.mode||'classic'),sc=$('scene'),b=document.body;$('scn').value=mode;
+  if(frame&&frame.getAttribute('data-mode')!==mode){sc.className='';sc.removeChild(frame);frame=null;}
+  if(mode==='classic'||(mode==='bubbles'&&reduced())){b.className=b.className.replace(/\s*has-scene/g,'');if(frame){sc.removeChild(frame);frame=null;}sc.className='';b.style.background=s.color?s.color:'';if(s.color)b.style.animation='none';else b.style.animation='';$('playBtn').style.display='none';return;}
+  b.style.background='';b.style.animation='';if(b.className.indexOf('has-scene')<0)b.className+=' has-scene';$('playBtn').style.display=mode==='bubbles'?'':'none';
+  if(!frame){frame=document.createElement('iframe');frame.setAttribute('data-mode',mode);frame.title='Animated background';frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');frame.onload=function(){sc.className='ready';};frame.src=(mode==='bubbles'?'bg/gold-bubbles.html':'bg/nature-hd.html')+'?v=4.4.4.4.4';sc.appendChild(frame);}}
+function play(on){document.body.className=document.body.className.replace(/\s*play/g,'')+(on?' play':'');}
+(function(){var h='',i;for(i=0;i<COLORS.length;i++)h+='<span class="sw" style="background:'+COLORS[i][0]+'" title="'+COLORS[i][1]+'" onclick="scene(\'classic\',\''+COLORS[i][0]+'\')"></span> ';$('sws').innerHTML=h;
+  document.onkeydown=function(e){if((e||window.event).keyCode===27)play(false);};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){applyScene();});else window.setTimeout(applyScene,0);})();
+</script></body></html>

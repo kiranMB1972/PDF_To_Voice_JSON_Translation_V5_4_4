@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="en"><head>
+    <link rel="icon" type="image/png" href="/brand/webnine-favicon.png?v=5.0.1"/><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"/><title>Galaxy Gem Run</title><style>html,body{margin:0;height:100%;background:#0b3a68;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Georgia,serif}canvas{display:block}#overlay{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,40,85,.8);color:#ffd700;text-align:center;padding:20px;cursor:pointer}#ovTitle{font-size:clamp(24px,5vw,44px);font-weight:bold;text-shadow:2px 2px 0 #8a6508,4px 4px 10px #0a2f55}#ovText{margin-top:14px;color:#e6f2ff;max-width:640px;line-height:1.55}.tc{position:fixed;bottom:76px;display:flex;gap:10px;z-index:5}.tc.l{left:14px}.tc.r{right:14px}.tb{width:70px;height:70px;border-radius:50%;border:3px solid #ffd700;background:rgba(12,62,112,.7);color:#ffd700;font:bold 14px Georgia,serif;display:flex;align-items:center;justify-content:center}@media (hover:hover) and (pointer:fine){.tc{display:none}}</style><link rel="stylesheet" href="../brand/brand.css?v=4.4.4.4.2"/></head><body><script src="../brand/brand.js?v=4.4.4.4.2" data-wn-game></script><!-- V4.4.4.4.2: WebNine logo + footer -->
+<!-- V4.4.4.4.2 - an original space game: a 3D-perspective space highway with gems and meteors. Drawn by code, sounds by the browser (shared mute button). ES5 for old Edge. -->
+<canvas id="c"></canvas><div id="overlay"><div id="ovTitle"></div><div id="ovText"></div></div>
+<div class="tc l"><div class="tb" data-act="left">&#9664;</div><div class="tb" data-act="right">&#9654;</div></div><div class="tc r"><div class="tb" data-act="up">JUMP</div></div>
+<script src="common.js"></script>
+<script>
+(function () {
+  'use strict';
+  var R = GK.rand, C = GK.clamp;
+  var lane, laneX, jumpY, jumpV, items, parts, speed, dist, spawnD, lives, inv, gems;
+  function reset() { lane = 1; laneX = 1; jumpY = 0; jumpV = 0; items = []; parts = []; speed = 0.45; dist = 0; spawnD = 0; lives = 3; inv = 0; gems = 0; }
+  function proj(l, z, w, h) {                                   // lane (0..2, fractional) and depth z (1 far .. 0 near) -> screen point and scale
+    var p = 1 / (0.15 + z * 2.4), hy = h * 0.38, cx = w / 2;
+    return { x: cx + (l - 1) * w * 0.26 * p * 0.4, y: hy + (h - hy) * p * 0.4, s: p * 0.4 };
+  }
+  function update(dt) {
+    speed = Math.min(1.4, 0.45 + GK.time * 0.012); dist += speed * dt; GK.score += speed * dt * 20;
+    if (GK.pressed('left')) lane = Math.max(0, lane - 1);
+    if (GK.pressed('right')) lane = Math.min(2, lane + 1);
+    var tap = GK.takeTap(); if (tap) { if (tap.x < GK.w / 3) lane = Math.max(0, lane - 1); else if (tap.x > GK.w * 2 / 3) lane = Math.min(2, lane + 1); else if (jumpY === 0) { jumpV = 2.6; GK.beep(520, 0.12, 'square', 0.03); } }
+    if ((GK.pressed('up') || GK.pressed('act')) && jumpY === 0) { jumpV = 2.6; GK.beep(520, 0.12, 'square', 0.03); }
+    laneX += (lane - laneX) * Math.min(1, dt * 12);
+    if (jumpY > 0 || jumpV > 0) { jumpY += jumpV * dt; jumpV -= 7 * dt; if (jumpY <= 0) { jumpY = 0; jumpV = 0; } }
+    spawnD -= speed * dt;
+    if (spawnD <= 0) { spawnD = R(0.18, 0.35); var meteor = Math.random() < 0.4 + Math.min(0.25, GK.time * 0.004); items.push({ l: Math.floor(R(0, 3)), z: 1, kind: meteor ? 'meteor' : 'gem', hue: Math.floor(R(0, 4)), rot: R(0, 6) }); }
+    if (inv > 0) inv -= dt;
+    for (var i = items.length - 1; i >= 0; i--) {
+      var it = items[i]; it.z -= speed * dt * 0.9; it.rot += dt * 3;
+      if (it.z < 0.04 && it.z > -0.04 && Math.abs(it.l - laneX) < 0.5) {
+        if (it.kind === 'gem') { items.splice(i, 1); gems++; GK.score += 25; GK.beep(1046, 0.08, 'sine', 0.05); GK.beep(1568, 0.12, 'sine', 0.035); burst(it, '#9ff4ff'); continue; }
+        if (jumpY < 0.25 && inv <= 0) { items.splice(i, 1); lives--; inv = 1.2; GK.beep(110, 0.4, 'square', 0.06); burst(it, '#ffb35c'); if (lives <= 0) { GK.gameOver('The meteors won - ' + gems + ' gems'); return; } continue; }
+      }
+      if (it.z < -0.2) items.splice(i, 1);
+    }
+    for (var k = parts.length - 1; k >= 0; k--) { var p = parts[k]; p.life -= dt; if (p.life <= 0) { parts.splice(k, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; }
+  }
+  function burst(it, col) { var q = proj(it.l, 0, GK.w, GK.h); for (var i = 0; i < 18; i++) { var a = R(0, 6.283), v = R(60, 260); parts.push({ x: q.x, y: q.y - 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.7, max: 0.7, col: col, r: R(2, 4) }); } }
+  function draw(ctx, w, h) {
+    if (lives == null) return;
+    var t = GK.time, hy = h * 0.38;
+    var g = ctx.createLinearGradient(0, 0, 0, hy); g.addColorStop(0, '#0b1e4a'); g.addColorStop(1, '#5a3f8f'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, hy);
+    var pl = ctx.createRadialGradient(w * 0.5, hy, 10, w * 0.5, hy, w * 0.25); pl.addColorStop(0, '#ffb3d9'); pl.addColorStop(0.5, '#c77dff'); pl.addColorStop(1, 'rgba(120,80,200,0)'); ctx.fillStyle = pl; ctx.fillRect(0, 0, w, hy);
+    ctx.fillStyle = '#fff'; for (var s = 0; s < 80; s++) { ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(s * 7.3 + t)); ctx.fillRect((s * 137.5) % w, (s * 61.3) % hy, 1.6, 1.6); } ctx.globalAlpha = 1;
+    var fg = ctx.createLinearGradient(0, hy, 0, h); fg.addColorStop(0, '#2a1a5a'); fg.addColorStop(1, '#14408a'); ctx.fillStyle = fg; ctx.fillRect(0, hy, w, h - hy);
+    ctx.strokeStyle = 'rgba(127,216,255,.8)'; ctx.lineWidth = 2;
+    for (var e = -0.5; e <= 2.5; e += 1) { var a = proj(e, 1, w, h), b = proj(e, 0, w, h); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x + (b.x - a.x) * 0.6, h); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(199,125,255,.45)'; ctx.lineWidth = 1.5;
+    for (var r = 0; r < 12; r++) { var z = 1 - ((r / 12 + dist * 2) % 1); var p1 = proj(-0.5, z, w, h), p2 = proj(2.5, z, w, h); ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
+    items.slice().sort(function (a, b) { return b.z - a.z; }).forEach(function (it) {
+      if (it.z < -0.1) return; var q = proj(it.l, Math.max(0, it.z), w, h), sz = 40 * q.s;
+      ctx.save(); ctx.translate(q.x, q.y - sz); ctx.rotate(it.rot);
+      if (it.kind === 'gem') { var cols = [['#9ff4ff', '#2f9fd8'], ['#ffb3e6', '#d04a9b'], ['#fff3a0', '#d9a800'], ['#b9ffb0', '#2e9a4a']][it.hue];
+        var gg = ctx.createLinearGradient(-sz, -sz, sz, sz); gg.addColorStop(0, cols[0]); gg.addColorStop(1, cols[1]); ctx.fillStyle = gg;
+        ctx.beginPath(); ctx.moveTo(0, -sz); ctx.lineTo(sz * 0.8, -sz * 0.2); ctx.lineTo(0, sz); ctx.lineTo(-sz * 0.8, -sz * 0.2); ctx.closePath(); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.moveTo(0, -sz); ctx.lineTo(sz * 0.3, -sz * 0.2); ctx.lineTo(-sz * 0.3, -sz * 0.2); ctx.fill(); }
+      else { var mg = ctx.createRadialGradient(-sz * 0.3, -sz * 0.3, 2, 0, 0, sz); mg.addColorStop(0, '#ffb35c'); mg.addColorStop(0.5, '#a8552a'); mg.addColorStop(1, '#4a2a3a'); ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(0, 0, sz, 0, 6.283); ctx.fill();
+        ctx.fillStyle = 'rgba(255,140,60,.35)'; ctx.beginPath(); ctx.arc(0, 0, sz * 1.35, 0, 6.283); ctx.fill(); }
+      ctx.restore(); });
+    var me = proj(laneX, 0, w, h), sy = me.y - 30 - jumpY * 60;
+    if (!(inv > 0 && Math.floor(t * 14) % 2)) {
+      ctx.fillStyle = 'rgba(127,216,255,.25)'; ctx.beginPath(); ctx.ellipse ? ctx.ellipse(me.x, me.y - 6, 34, 8, 0, 0, 6.283) : ctx.fillRect(me.x - 34, me.y - 10, 68, 8); ctx.fill();
+      ctx.save(); ctx.translate(me.x, sy); ctx.rotate((lane - laneX) * -0.4);
+      var hg = ctx.createLinearGradient(-36, 0, 36, 0); hg.addColorStop(0, '#9fb8d8'); hg.addColorStop(0.5, '#ffffff'); hg.addColorStop(1, '#9fb8d8'); ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(36, 8); ctx.lineTo(20, 14); ctx.lineTo(-20, 14); ctx.lineTo(-36, 8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#3fb6ff'; ctx.beginPath(); ctx.arc(0, -4, 8, 0, 6.283); ctx.fill(); var fl = ctx.createLinearGradient(0, 14, 0, 40); fl.addColorStop(0, '#fff3b0'); fl.addColorStop(1, 'rgba(255,120,40,0)'); ctx.fillStyle = fl; ctx.fillRect(-14, 14, 10, 22 + Math.random() * 8); ctx.fillRect(4, 14, 10, 22 + Math.random() * 8);
+      ctx.restore(); }
+    parts.forEach(function (p) { ctx.globalAlpha = C(p.life / p.max, 0, 1); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); }); ctx.globalAlpha = 1;
+  }
+  GK.start({ id: 'galaxy-gem-run', title: 'Galaxy Gem Run', sound: true,
+    tip: 'Race along the space highway! Left/Right (or tap the sides) change lane, Up / Space (or tap the middle) jumps over meteors. Grab the gems - it gets faster!',
+    reset: reset, update: update, draw: draw, hud: function () { return 'Gems ' + gems + '   Lives ' + lives; } });
+})();
+
+</script>
+</body></html>

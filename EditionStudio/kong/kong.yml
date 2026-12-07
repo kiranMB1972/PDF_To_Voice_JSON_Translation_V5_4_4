@@ -1,0 +1,17 @@
+# Optional Kong gateway (DB-less). Add more targets to scale Studio sideways; all copies share ONE MySQL, ONE RabbitMQ and ONE output folder.
+_format_version: "3.0"
+upstreams:
+  - name: studio-pool
+    targets:
+      - { target: "studio1:8100", weight: 100 }
+      - { target: "studio2:8100", weight: 100 }
+services:
+  - name: edition-studio
+    host: studio-pool
+    routes:
+      - name: studio
+        paths: ["/studio"]
+        strip_path: true
+    plugins:
+      - name: rate-limiting
+        config: { minute: 120, policy: local }

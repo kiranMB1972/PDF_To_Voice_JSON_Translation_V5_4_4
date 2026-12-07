@@ -1,0 +1,58 @@
+/* V5.4.1 (owner, 4 Dec 2026, screenshot 14:00) - loads LAST. Additions only; the older css files are unchanged. */
+
+/* ---------- 1. "Nature sounds: off" and "Watch the nature screen" are removed from the screen ----------
+   The Nature screens themselves stay (Screen settings); choosing one changes the background behind the reader (js/v525-nature.js), Esc still brings
+   the reader back. The splash sounds are always off now (js/screen-theme.js). */
+#stSound, #stPlay, body.st-play > #stSound, body.st-play > #stPlay { display: none !important; }
+
+/* ---------- 2. the "This PDF looks like Sanskrit ... [Use Sanskrit]" bar is not drawn - the suggestion flashes in the message panel and a click on that
+   message does what the button did (js/coastal-langs.js) ---------- */
+#coastalBar, .coastal-bar { display: none !important; }
+
+/* ---------- 3. "Original" / "Reading now" move up (V5.2.5 kept them a quarter inch = 26px below the language chips) ---------- */
+section.two.signboards:not(.json-boards) { margin-top: 4px !important; }
+.lang-packs { margin-bottom: 0 !important; }
+
+/* ---------- 4. the Choose file / Analyze block: no longer see-through - a semi-transparent dark navy slab like the two blocks below it ---------- */
+.page section.panel.compact {
+  background: linear-gradient(180deg, rgba(14, 62, 112, .90), rgba(10, 46, 88, .86)) !important;
+  border: 1px solid var(--gold, #ffd700) !important;
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+.page section.panel.compact .toolgrid { background: rgba(8, 38, 74, .45) !important; border-radius: 10px; padding: 3px 6px; }
+.page section.panel.compact .toolgrid label,
+html.st-nature .page section.panel.compact .toolgrid label,
+html.st-nature .page section.panel.compact .toolgrid .style-json-row > label {
+  color: #ffe9ad !important; font-weight: 700; text-shadow: 0 1px 0 rgba(0, 0, 0, .55) !important; }
+.page section.panel.compact .chip { color: #ffe9ad; }
+
+/* ---------- 5. the magic top bar (js/v541-magic-top.js) ---------- */
+header.topbar > .hud, header.topbar > .gamesbox { position: relative; z-index: 1; }
+#wnMagicGas { position: absolute; top: 0; bottom: 0; right: 0; left: 0; z-index: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
+#wnMagicGas.on { opacity: 1; }
+#wnMagicGas canvas { display: block; }
+/* the 3 buttons keep their places (nothing on the bar jumps) but are invisible and not clickable until the magic shows them */
+.wn-magic-slots { display: inline-flex; align-items: center; gap: 6px; }
+.wn-magic-slots > * { visibility: hidden; opacity: 0; transform: scale(.55) translateY(4px); filter: blur(3px);
+  transition: opacity .35s ease, transform .45s cubic-bezier(.2, 1.6, .4, 1), filter .4s ease, visibility 0s linear .45s; }
+header.topbar.wn-magic-on .wn-magic-slots > * { visibility: visible; opacity: 1; transform: none; filter: none; transition-delay: .12s, .12s, .12s, 0s; }
+header.topbar.wn-magic-on .wn-magic-slots > *:nth-child(2) { transition-delay: .24s, .24s, .24s, 0s; }
+header.topbar.wn-magic-on .wn-magic-slots > *:nth-child(3) { transition-delay: .36s, .36s, .36s, 0s; }
+header.topbar.wn-magic-on .wn-magic-slots > * { box-shadow: 0 0 10px rgba(255, 230, 120, .85), 0 0 18px rgba(200, 140, 255, .55); }
+/* the two buttons that call the magic */
+header.topbar #gamesSel, header.topbar #logCheckBtn { transition: box-shadow .3s ease; }
+header.topbar.wn-magic-on #gamesSel:hover, header.topbar.wn-magic-on #logCheckBtn:hover { box-shadow: 0 0 12px rgba(255, 230, 120, .9); }
+#msgTopBtn { display: none !important; }   /* "Messages" is removed from the top line */
+@media (prefers-reduced-motion: reduce) { .wn-magic-slots > * { transform: none; filter: none; } }
+@media print { #wnMagicGas, .wn-magic-slots { display: none !important; } }
+
+/* ---------- 6. the message panel FLASHES: 8 seconds, then a confetti burst (js/msg-window.js) ---------- */
+#msgWin.mw-flash { overflow: hidden; }
+#msgWin.mw-flash[hidden] { display: none !important; }
+#msgWin.mw-flash.mw-in { animation: wnMwIn .28s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes wnMwIn { from { opacity: 0; transform: translateY(-10px) scale(.94); } to { opacity: 1; transform: none; } }
+#msgWin .mw-track { height: 4px; background: rgba(255, 255, 255, .18); }
+#msgWin .mw-bar8 { height: 100%; width: 100%; background: linear-gradient(90deg, #fff, #ffd700); }
+#msgWin .mw-row.mw-click { cursor: pointer; outline: 1px dashed rgba(255, 215, 0, .7); outline-offset: -2px; }
+#msgWin .mw-row.mw-click:hover { background: rgba(255, 215, 0, .16); }
+#msgChip { display: none !important; }      /* no fold chip: the panel only flashes */

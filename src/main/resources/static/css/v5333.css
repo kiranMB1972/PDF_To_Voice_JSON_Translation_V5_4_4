@@ -1,0 +1,65 @@
+/* V5.3.3.3 - owner (3 Dec 2026, screenshot 22:19): "Under Prev / Pause / Stop / Next too much text is shown - remove it all, move the Original and Reading
+   panels up. Notifications, warnings and errors only in the message / warning / error panels at the top right - no text anywhere else."
+   The status lines stay in the page (every script still writes to them) but are NOT drawn: js/msg-window.js already mirrors each of them into the
+   Messages panel at the top right (one row per line, newest on top), and errors / warnings keep their own pop-over cards there (#notice).
+   Lines: player status (#status), skipped pages (#skipInfo), page loading (#readInfo), translation flow (#flowInfo), language download narration (#lpLine),
+   JSON / background progress (#jsonProgress, #bgProgress), voice line beside the version (#voiceInfo). */
+#status, #skipInfo, #readInfo, #flowInfo, #lpLine, #jsonProgress, #bgProgress, #voiceInfo { display: none !important; }
+/* the player is now one line of buttons + the page numbers: the two panels sit right under it */
+section.player { padding-bottom: 6px; margin-bottom: 8px; }
+section.player .playrow { margin-bottom: 4px; }
+section.player .pagelinks { margin-top: 4px; }
+section.two.signboards { margin-top: 0; }
+
+/* ---------- V5.3.3.3 round 2 (owner's list, 4 Dec 2026) ---------- */
+/* "Remove the drop-down South Indian accent and move everything below up": the list (Kochi, Mangaluru ...) is a hidden shadow control now (index.html);
+   only the English accent choice stays in its slot, on the same line as the other lists */
+#accentWrap .wn-accent-title, #accentWrap #accentSel.wn-shadow { display: none !important; }
+#accentWrap .en-accent { margin-top: 0; font-size: .82rem; }
+/* "Remove the Play with bubbles button from the main screen" (the IT tool bubbles screen itself stays - Screen settings) */
+html.st-bubbles #stPlay { display: none !important; }
+/* "Move the Loading... card more to the right - it covers the translated text": a slimmer card in the top-right corner of "Reading now"; on a wide
+   screen it sits just OUTSIDE the panel, in the free space at its right, so the text is not covered at all */
+.wn-hourglass.in-panel { left: auto !important; right: 10px; margin-left: 0 !important; top: 58px; width: 210px; padding: 8px 10px; }
+.wn-hourglass.in-panel .wn-hg { width: 30px; height: 40px; margin: 0 auto 2px; }
+.wn-hourglass.in-panel .wn-hg i { height: 17px; } .wn-hourglass.in-panel .wn-hg b { left: 14px; top: 18px; height: 9px; }
+.wn-hourglass.in-panel .wn-hg-t { font-size: .85rem; } .wn-hourglass.in-panel .wn-hg-s { font-size: .7rem; } .wn-hourglass.in-panel .wn-hg-c { font-size: 1rem; }
+@media (min-width: 1700px) { .wn-hourglass.in-panel { right: auto; left: calc(100% + 16px) !important; top: 40px; width: 230px; } }
+/* Messages panel: the new close (X) and clear (broom) buttons */
+#msgWin .mw-clear { font-size: .72rem; }
+/* V5.3.3.3: today's log INSIDE the page (js/v5333-top-one.js) - same top-right corner as the Messages panel, never over the reading panels */
+#wnLogPanel { position: fixed; z-index: 37; right: calc(var(--door-w, 0px) * var(--door-p, 0) + 58px); top: calc(var(--topbar-h, 72px) + 12px); width: 300px; max-width: calc(100vw - 24px);
+  box-sizing: border-box; border-radius: 12px; border: 2px solid #ffd700; background: rgba(8, 38, 74, .96); color: #e6f2ff; box-shadow: 0 6px 18px rgba(0,0,0,.45); font: .8rem 'Segoe UI', Arial, sans-serif; }
+#wnLogPanel[hidden] { display: none !important; }
+#wnLogPanel .wl-bar { display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; background: linear-gradient(#ffe45c, #d9a800); color: #4a3200; border-radius: 9px 9px 0 0; }
+#wnLogPanel .wl-bar b { flex: 1; }
+#wnLogPanel .wl-btn { padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(74,50,0,.55); background: rgba(255,255,255,.6); color: #4a3200; font-size: .75rem; cursor: pointer; box-shadow: none !important; }
+#wnLogPanel .wl-txt { margin: 0; padding: 8px; max-height: min(52vh, 420px); overflow: auto; white-space: pre-wrap; word-break: break-word; font: .7rem/1.35 Consolas, 'Courier New', monospace; }
+body.kid #wnLogPanel { display: none !important; }
+
+/* V5.4: "Log check" - Admin / developer (js/v54-logcheck.js). Opens under the top bar, on the right; one top tool at a time. */
+.wn-logcheck-btn.on { outline: 2px solid #fff; }
+#wnLogCheck { position: fixed; z-index: 38; right: calc(var(--door-w, 0px) * var(--door-p, 0) + 58px); top: calc(var(--topbar-h, 72px) + 12px); width: min(700px, calc(100vw - 90px));
+  max-height: calc(100vh - var(--topbar-h, 72px) - 30px); display: flex; flex-direction: column; box-sizing: border-box; border-radius: 12px; border: 2px solid #ffd700;
+  background: rgba(8, 38, 74, .97); color: #e6f2ff; box-shadow: 0 8px 22px rgba(0,0,0,.5); font: .82rem 'Segoe UI', Arial, sans-serif; }
+#wnLogCheck[hidden] { display: none !important; }
+#wnLogCheck .lc-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; background: linear-gradient(#ffe45c, #d9a800); color: #4a3200; border-radius: 9px 9px 0 0; }
+#wnLogCheck .lc-bar b { flex: 1; }
+#wnLogCheck .lc-x { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1px solid rgba(74,50,0,.55); background: rgba(255,255,255,.6); color: #4a3200; cursor: pointer; box-shadow: none !important; }
+#wnLogCheck .lc-tools, #wnLogCheck .lc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 10px; }
+#wnLogCheck .lc-tools label { display: flex; align-items: center; gap: 4px; color: #ffe9ad; font-size: .78rem; }
+#wnLogCheck select { font-size: .8rem; padding: 2px 4px; max-width: 230px; }
+#wnLogCheck .lc-seg { display: inline-flex; border-radius: 999px; overflow: hidden; border: 1px solid #ffd700; }
+#wnLogCheck .lc-f { border: 0; padding: 3px 10px; background: transparent; color: #ffe9ad; cursor: pointer; font-size: .78rem; box-shadow: none !important; }
+#wnLogCheck .lc-f.on { background: #ffd700; color: #3a2700; font-weight: 700; }
+#wnLogCheck .lc-btn { display: inline-block; padding: 3px 10px; border-radius: 999px; border: 1px solid #ffd700; background: rgba(255,215,0,.12); color: #ffe9ad; cursor: pointer; font-size: .78rem; text-decoration: none; box-shadow: none !important; }
+#wnLogCheck .lc-svc { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 10px 6px; }
+#wnLogCheck .lc-s { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.07); color: #e6f2ff; cursor: pointer; font-size: .74rem; box-shadow: none !important; }
+#wnLogCheck .lc-s.bad { border-color: #ff8fa3; }
+#wnLogCheck .lc-dot { width: 8px; height: 8px; border-radius: 50%; background: #9aa7b4; }
+#wnLogCheck .lc-s.up .lc-dot { background: #4be38a; } #wnLogCheck .lc-s.down .lc-dot { background: #ff5c6c; } #wnLogCheck .lc-s.log .lc-dot { background: #8fd0ff; }
+#wnLogCheck .lc-c { color: #ffe9ad; }
+#wnLogCheck .lc-txt { flex: 1; min-height: 120px; margin: 0 10px; padding: 8px; overflow: auto; border-radius: 8px; background: rgba(0,0,0,.35); white-space: pre-wrap; word-break: break-word;
+  font: .72rem/1.4 Consolas, 'Courier New', monospace; color: #f3f9ff; }
+#wnLogCheck .lc-note { font-size: .72rem; color: #bcd9f5; }
+body.kid #wnLogCheck, body.kid #logCheckBtn { display: none !important; }

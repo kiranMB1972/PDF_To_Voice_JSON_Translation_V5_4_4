@@ -1,0 +1,122 @@
+# Kong API gateway (DB-less) for the microservices of "PDF/JSON to Voice Translator - Online".
+#
+#   browser --> Kong :8000 --+--> /            main application (reader, school, cloud engines, jobs)      main-app:8089
+#                            +--> /lang/...    Language Service (dictionaries, OCR, AI proofreading)       language-service:8096  (any number of replicas)
+#                            +--> /games-service/...  Entertainment Games                                  games-service:8095
+#                            +--> /coastal/...  Tulu, Sanskrit, Konkani, Arabic, Persian (translation, scripts)         coastal-service:8097
+#
+# Start everything:  docker compose -f docker-compose.microservices.yml up -d --build        then open http://localhost:8000
+# More OCR / proofreading throughput:  docker compose -f docker-compose.microservices.yml up -d --scale language-service=3
+# Kong balances over the replicas (round robin on the DNS answers, active health checks take a sick replica out), RabbitMQ workers share the queues.
+# Running Kong on the host instead of in Docker? Replace the host names below by host.docker.internal (see the commented lines).
+_format_version: "3.0"
+
+upstreams:
+  - name: language-upstream
+    algorithm: round-robin
+    healthchecks:
+      active:
+        type: http
+        http_path: /actuator/health
+        timeout: 2
+        healthy:   { interval: 10, successes: 2 }
+        unhealthy: { interval: 5, http_failures: 3, tcp_failures: 3, timeouts: 3 }
+    targets:
+      - target: language-service:8096          # host.docker.internal:8096
+        weight: 100
+
+services:
+  - name: language-service
+    host: language-upstream
+    port: 8096
+    protocol: http
+    path: /api/v1/lang                         # /lang/ocr  ->  /api/v1/lang/ocr
+    connect_timeout: 3000
+    read_timeout: 180000                       # picture reading and AI proofreading can take a while on a CPU
+    retries: 1
+    routes:
+      - name: language-route
+        paths: ["/lang"]
+        strip_path: true
+    plugins:
+      - name: rate-limiting
+        config: { minute: 600, policy: local }
+      - name: request-size-limiting
+        config: { allowed_payload_size: 30, size_unit: megabytes }     # page images
+      - name: correlation-id
+        config: { header_name: X-Request-Id, generator: uuid, echo_downstream: true }
+
+  # V4.4.3: Tulu, Sanskrit, Konkani, Arabic, Persian (translation, script conversion, Arabic / Persian / Urdu detection). The reader reaches it through the main app
+  # (/api/v1/coastal/...); this route lets other clients use it directly at /coastal/...  A page of text can take minutes on a local AI model, hence the long read timeout.
+  - name: coastal-service
+    url: http://coastal-service:8097/api/v1/coastal            # http://host.docker.internal:8097/api/v1/coastal
+    read_timeout: 300000
+    routes:
+      - name: coastal-route
+        paths: ["/coastal"]
+        strip_path: true
+    plugins:
+      - name: rate-limiting
+        config: { minute: 300, policy: local }
+      - name: correlation-id
+        config: { header_name: X-Request-Id, generator: uuid, echo_downstream: true }
+
+  - name: games-service
+    url: http://games-service:8095             # http://host.docker.internal:8095
+    routes:
+      - name: games-route
+        paths: ["/games-service"]
+        strip_path: true
+    plugins:
+      - name: rate-limiting
+        config: { minute: 300, policy: local }
+      - name: correlation-id
+        config: { header_name: X-Request-Id, generator: uuid, echo_downstream: true }
+
+  # V4.4.2: "get every language ready" - one background job per call warms all dictionaries in parallel (RabbitMQ when it is on).
+  # Its own route so a page that is reloaded again and again cannot flood the workers. Listed before "/" - Kong matches the longest path first anyway.
+  - name: language-packs
+    url: http://main-app:8089                  # http://host.docker.internal:8089
+    read_timeout: 60000
+    routes:
+      - name: language-packs-route
+        paths: ["/api/v1/language-packs"]
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config: { minute: 30, policy: local }
+      - name: correlation-id
+        config: { header_name: X-Request-Id, generator: uuid, echo_downstream: true }
+
+  # V5.4.3 PAGE-AHEAD: the page on screen + the next 3 translated in parallel (Java CompletableFuture + virtual threads). Its own route: short timeout (an answer
+  # is held at most 9 s, offline answers in 0 ms), a generous rate (one call per page turn + one "warm" call), and /page-ahead for other clients.
+  - name: page-ahead
+    url: http://main-app:8089/api/v1/page-ahead     # http://host.docker.internal:8089/api/v1/page-ahead
+    connect_timeout: 2000
+    read_timeout: 15000
+    retries: 0
+    routes:
+      - name: page-ahead-route
+        paths: ["/api/v1/page-ahead", "/page-ahead"]
+        strip_path: true
+    plugins:
+      - name: rate-limiting
+        config: { minute: 900, policy: local }
+      - name: correlation-id
+        config: { header_name: X-Request-Id, generator: uuid, echo_downstream: true }
+
+  - name: pdf-voice
+    url: http://main-app:8089                  # http://host.docker.internal:8089
+    read_timeout: 200000                      # PDF analysis / translation can take minutes
+    routes:
+      - name: pdf-voice-route
+        paths: ["/"]
+        strip_path: false
+    plugins:
+      - name: request-size-limiting
+        config: { allowed_payload_size: 100, size_unit: megabytes }    # PDF uploads
+      - name: correlation-id
+        config: { header_name: X-Request-Id, generator: uuid, echo_downstream: true }
+
+plugins:
+  - name: prometheus                            # metrics at :8001/metrics (requests, latency, upstream health) for Grafana

@@ -1,0 +1,55 @@
+/* V5.2.2 (layout round, 30 Nov 2026) - NEW file, appearance only.
+   Goal: the "Original - Page N" and "Reading now" boards sit higher on the screen, so the person sees them without scrolling.
+   - "Script for reading" + its note line are gone (js/coastal-langs.js), "Style" joined the drop-down row, the three JSON buttons sit after "Test translation"
+     in the first row, and the "Voice: ..." line (+ HD badge) sits beside the version numbers - together they free about three rows above the boards.
+   - The hourglass card is shown INSIDE the "Reading now" board (js/v522-layout.js) instead of floating beside it. */
+
+/* the three JSON buttons now live in the Analyze row, after "Test translation": their wrapper adds no box of its own, so each button is a normal item of the row */
+#analyzeRow > .json-actions.in-analyze-row { display: contents; }
+#analyzeRow > .json-actions.in-analyze-row button { flex: 0 0 auto; padding: 6px 12px; font-size: .82rem; white-space: nowrap; }   /* never squeezed: a button that does not fit moves to the next line whole */
+#analyzeRow > .json-actions.in-analyze-row > span { flex: 0 1 auto; max-width: 18em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#analyzeRow > .json-actions.in-analyze-row > span:empty { display: none; }
+
+/* first row: tidy, so the three JSON buttons follow "Test translation" on the same line when there is room (and on ONE line of their own when there is not) */
+#analyzeRow { gap: 5px 8px; flex-wrap: wrap; }   /* v5.css kept this row on ONE line (nowrap); with the three JSON buttons added it may use a second line */
+#analyzeRow > input[type=file] { flex: 0 1 230px; min-width: 150px; max-width: 230px; }
+#analyzeRow > #engineChip { max-width: 215px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* seven lists (Style included) on ONE row */
+.toolgrid { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 3px 8px; }
+.toolgrid select { padding: 4px 5px; }
+.panel.compact { padding-top: 4px; padding-bottom: 4px; }
+.panel.compact .row { margin: 1px 0; }
+
+/* the Voice line (+ gold HD badge) beside the version numbers: a compact slot of at most two lines, HD badge first */
+.hero.one-line .voice-beside { display: flex; flex-wrap: wrap; align-items: center; align-content: center; flex: 1 1 140px; min-width: 140px; max-height: 2.5em; overflow: hidden; margin: 0; font-size: .72rem; line-height: 1.2; }
+.hero.one-line .voice-beside .hd-badge { order: -1; margin: 0 6px 0 0; }
+.hero.one-line .voice-beside:empty { display: none; }
+
+/* boards closer to the controls */
+.panel.compact { margin-top: 2px; margin-bottom: 2px; }
+.player { margin-top: 2px; margin-bottom: 2px; padding-top: 4px; padding-bottom: 4px; }
+.player .playrow { margin: 2px 0; }
+.lang-packs { margin-top: 2px; margin-bottom: 2px; }
+.two.signboards { margin-top: 2px; }
+.two.signboards > div { padding-top: 6px; }
+.two.signboards > div > h2 { margin-top: 2px; margin-bottom: 3px; }
+
+/* hourglass INSIDE the Reading-now board */
+.two.signboards > div.wn-has-hg { position: relative; }
+.wn-hourglass.in-panel { position: absolute; z-index: 6; left: 50%; right: auto; top: 62px; width: min(300px, 86%); margin-left: min(-150px, -43%); transform: translateY(-8px) scale(.97); }
+.wn-hourglass.in-panel.wn-on { transform: none; }
+@media (max-width: 760px) { .wn-hourglass.in-panel { top: 52px; } }
+
+/* a plain-text preview of the page (original wording) while its translation is on its way - never read aloud */
+#readingPreview .wn-orig-preview { margin-top: 150px; opacity: .78; font-style: italic; }
+#readingPreview .wn-orig-preview .wn-op-head { font-size: .74rem; font-style: normal; font-weight: 700; color: #ffe9a0; margin-bottom: 4px; }
+#readingPreview .wn-orig-preview .wn-op-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* the reason a page is late (js/v522-layout.js) - always visible, below the hourglass */
+#readingPreview .wn-why { margin-top: 150px; padding: 6px 10px; border-radius: 8px; background: rgba(120, 20, 0, .45); border: 1px solid #ffb199; color: #ffe0d6; font-size: .8rem; overflow-wrap: anywhere; }
+#readingPreview .wn-why + .wn-orig-preview { margin-top: 8px; }
+
+/* V5.2.3: the "Translation: Microsoft Edge (built-in, free)" status chip is hidden while everything is fine (it only repeated what the language list already says).
+   The element stays in the page (app.js and the Messages window write to it), and it appears again by itself, red, when the engine is NOT ready / no engine answered - then its click re-checks. */
+#analyzeRow > #engineChip.up { display: none; }

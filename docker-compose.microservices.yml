@@ -1,0 +1,113 @@
+# The whole system as separate services: Kong (gateway) + RabbitMQ (broker) + main application + Language Service (scalable workers) + games (+ Ollama for Spring AI).
+#   docker compose -f docker-compose.microservices.yml up -d --build                 -> http://localhost:8000   (everything behind Kong)
+#   docker compose -f docker-compose.microservices.yml up -d --scale language-service=3     (more OCR / proofreading workers)
+#   docker compose -f docker-compose.microservices.yml --profile ai up -d            (also a local Ollama model server for the AI proofreader)
+#   RabbitMQ management page: http://localhost:15672 (guest / guest on your own PC only - change it on a server)
+# Secrets are NOT in this file: put SPRING_DATASOURCE_PASSWORD and SCHOOL_SEED_USERS in a file called .env next to it (it is in .gitignore).
+name: pdf-voice
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports: ["5672:5672", "15672:15672"]
+    environment:
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbitmq_management load_definitions \"/etc/rabbitmq/definitions.json\""
+    volumes:
+      - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+      - rabbit-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  language-service:
+    build: ./language-service
+    # no fixed host port: several replicas are allowed; Kong and the main application reach it by name
+    environment:
+      LANG_RABBIT_ENABLED: "true"
+      RABBITMQ_HOST: rabbitmq
+      LANG_AI_ENABLED: ${LANG_AI_ENABLED:-false}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1}
+      LANG_OCR_PARALLEL: ${LANG_OCR_PARALLEL:-2}
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+    deploy:
+      replicas: 1
+      resources: { limits: { memory: 1536M } }
+    restart: unless-stopped
+
+  main-app:
+    build: .
+    environment:
+      APP_AUTO_OPEN_BROWSER: "false"
+      JOBS_RABBITMQ_ENABLED: "true"
+      RABBITMQ_HOST: rabbitmq
+      LANG_SERVICE_URL: http://kong:8000/lang          # through the gateway (or http://language-service:8096/api/v1/lang)
+      LANG_TRANSPORT: ${LANG_TRANSPORT:-http}          # rabbit = OCR / spell / proofread requests travel through RabbitMQ queues to the worker replicas
+      GAMES_SERVICE_URL: http://localhost:8000/games-service
+      COASTAL_SERVICE_URL: http://coastal-service:8097/api/v1/coastal
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-}
+      SCHOOL_SEED_USERS: ${SCHOOL_SEED_USERS:-}
+      AZURE_TRANSLATOR_KEY: ${AZURE_TRANSLATOR_KEY:-}
+      AZURE_TRANSLATOR_REGION: ${AZURE_TRANSLATOR_REGION:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+    restart: unless-stopped
+
+  games-service:
+    build: ./games-service
+    environment:
+      GAMES_ALLOWED_ORIGINS: http://localhost:8000
+    restart: unless-stopped
+
+  coastal-service:                   # V4.4.3: Tulu, Sanskrit, Konkani, Arabic, Persian
+    build: ./coastal-language-service
+    environment:
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      AZURE_TRANSLATOR_KEY: ${AZURE_TRANSLATOR_KEY:-}
+      AZURE_TRANSLATOR_REGION: ${AZURE_TRANSLATOR_REGION:-}
+      GOOGLE_TRANSLATE_API_KEY: ${GOOGLE_TRANSLATE_API_KEY:-}
+      COASTAL_TULU_NMT_URL: ${COASTAL_TULU_NMT_URL:-}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1}
+    restart: unless-stopped
+
+  kong:
+    image: kong:3.7
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+    volumes:
+      - ./kong/kong.yml:/kong/kong.yml:ro
+    ports:
+      - "8000:8000"                 # the one address users open
+      - "127.0.0.1:8001:8001"       # admin + metrics: only from this PC
+    depends_on: [main-app, language-service, games-service, coastal-service]
+    # V5.4.4 (owner, 7 Dec 2026: "Kong should always be available 24/7 with the Camel server"): Docker restarts Kong after a crash, a Docker restart
+    # and a Windows restart (was: unless-stopped), and checks it every 30 s ("kong health"); a sick Kong is replaced by itself.
+    restart: always
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  ollama:                            # optional: local model server for Spring AI (docker compose --profile ai up -d, then: docker compose exec ollama ollama pull llama3.1)
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: [ollama-data:/root/.ollama]
+
+volumes:
+  rabbit-data:
+  ollama-data:

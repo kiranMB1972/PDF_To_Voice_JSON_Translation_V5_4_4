@@ -1,0 +1,3 @@
+# Copy to config/school-seed.properties and fill in real passwords (that file is git-ignored).
+# Format: username|ROLE|Full name|class|password ; next entry ...    (ROLE = ADMIN or STUDENT; class 1-10 for students)
+school.seed.users=admin|ADMIN|Administrator||CHANGE-ME-123;student1|STUDENT|Student One|5|CHANGE-ME-456

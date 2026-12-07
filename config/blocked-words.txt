@@ -1,0 +1,3 @@
+# V4.4.4.4.2 - words (any language, one per line) that make a page "not family-friendly" in the Students / Elders / Youth modes.
+# One of these words on a page skips the page. Add Kannada, Hindi, Tamil ... words here - no code change, no rebuild (just reload the page).
+# Lines starting with # are comments.

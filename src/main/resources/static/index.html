@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>PDF/JSON to Voice Translator - Online (Best throughput, non-blocking, School friendly)</title>
+    <link rel="icon" type="image/png" href="brand/webnine-favicon.png?v=5.0.1"/>   <!-- V5.0.1: WebNine logo in the browser tab -->
+    <link rel="stylesheet" href="css/gold.css?v=4.4.4.4.4b"/>
+    <link rel="stylesheet" href="css/visual-errors.css?v=4.4.4.4.4"/>
+    <link rel="stylesheet" href="school/school.css?v=4.4.4.4.4"/>
+    <link rel="stylesheet" href="css/top-link.css?v=4.4.4.4.4"/>
+    <link rel="stylesheet" href="css/studio-slab.css?v=4.4.4.4.4"/>    <!-- V4.4.4.4.4: admin-only Edition Studio slab -->    <!-- V4.4.4.4: the "back to top" link -->
+    <link rel="stylesheet" href="brand/brand.css?v=4.4.4.4.4"/>   <!-- V4.4.4.5: WebNine logo + footer -->
+    <link rel="stylesheet" href="css/v44441.css?v=4.4.4.4.4"/>
+    <link rel="stylesheet" href="css/v5.css?v=5.0"/>
+    <link rel="stylesheet" href="css/v501.css?v=5.0.1"/>
+    <link rel="stylesheet" href="css/v502-3d.css?v=5.0.2"/>
+    <link rel="stylesheet" href="css/v502-float.css?v=5.0.2"/>
+    <link rel="stylesheet" href="css/v52.css?v=5.2"/>   <!-- V5.2: smart-login switch, hourglass pop-in, slow-PC lite mode -->   <!-- V5.0.2: scroll bar back + hovering JSON boards -->   <!-- V5.0.2: more 3D for all contents (appearance only: shadows / embossed text, nothing moves) -->   <!-- V5.0.1: darker labels on the nature screen, JSON boards, gold spray, Play glare, Stop flicker, top-line buttons -->    <!-- V5: top tool bar, sequential gold buttons, School Login bookmark door, message window, slimmer footer -->    <!-- V4.4.4.4.1: 3D sign-board panels, one-line version, dimmed engines, load-time counter -->
+    <link rel="stylesheet" href="css/v503.css?v=5.0.3b"/>
+    <link rel="stylesheet" href="css/v522.css?v=5.2.4"/>
+    <link rel="stylesheet" href="css/v523.css?v=5.2.4"/>
+    <link rel="stylesheet" href="css/v525.css?v=5.2.5"/>   <!-- V5.2.5: message lane in the free side area, 5-second reminders, boards a quarter inch lower, Arebhashe chip -->   <!-- V5.2.3: DARCL robot animation -->   <!-- V5.2.2 layout round: boards higher, hourglass inside "Reading now" -->   <!-- V5.0.3: slimmer header bar, Games drop-down width -->
+    <link rel="stylesheet" href="css/v525-look.css?v=5.2.5"/>   <!-- V5.2.5 round 2: wide scroll bar, 3D heading, metal strips, volume bar, still Nature backdrop (loads last) -->
+    <link rel="stylesheet" href="css/v53.css?v=5.3"/>   <!-- V5.3: volume pill lower, 3D marker strips, "Original" one inch narrower / "Reading now" one inch wider, deeper 3D heading, "Test translation" retired (loads last) -->
+    <link rel="stylesheet" href="css/v531.css?v=5.3.1"/>
+    <link rel="stylesheet" href="css/v533.css?v=5.3.3.2"/>   <!-- V5.3.3: OCR guide (breathing button, pointing hand) -->   <!-- V5.3.1: wider grab area for the volume bar -->
+    <link rel="stylesheet" href="css/v5333.css?v=5.4"/>   <!-- V5.3.3.3: no status text under the player - it is in the Messages panel at the top right -->
+    <link rel="stylesheet" href="css/v530.css?v=5.3.0"/>   <!-- V5.3.0: HD flare instead of the HD corner, robot arms/legs loop, lighter 3D heading, JSON-board highlight, language list pop-up, confetti -->
+    <link rel="stylesheet" href="css/v541.css?v=5.4.1"/>   <!-- V5.4.1: magic top bar (gas + stars), darker Analyze block, no Nature buttons / Sanskrit bar, panels moved up, 8-second flash panel -->
+    <link rel="stylesheet" href="css/v542.css?v=5.4.4"/>   <!-- V5.4.2: OCR button on top of "Original", no volume / speed boxes (loads last) -->
+</head>
+<body>
+<!-- V4.4.4.4: a link that jumps to the top of the screen at once; js/top-link.js shows it while the "Reading now" boxes or the "Translate JSON & speak" buttons are on screen -->
+<a href="#top" id="goTopLink" class="go-top" hidden title="Back to the top of the screen">&#11014; Top of the screen</a>
+<header class="topbar" id="top">
+    <div class="hud" id="hud">
+        <div class="compass" id="compass" role="img" aria-label="Compass" title="Live compass. Phones/tablets/2-in-1 PCs use the magnetic sensor (click to allow). A desktop PC has no sensor: North stays up and the Sun marker shows where the Sun really is.">
+            <svg viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="30" fill="#14508a" stroke="#ffd700" stroke-width="3"/>
+                <g class="rose" id="compassRose">
+                    <text x="32" y="14" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffd700">N</text>
+                    <text x="54" y="36" text-anchor="middle" font-size="8" fill="#e6f2ff">E</text>
+                    <text x="32" y="60" text-anchor="middle" font-size="8" fill="#e6f2ff">S</text>
+                    <text x="10" y="36" text-anchor="middle" font-size="8" fill="#e6f2ff">W</text>
+                    <g stroke="#bcd7f5" stroke-width=".8" opacity=".8"><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(15 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(30 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(45 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(60 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(75 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(105 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(120 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(135 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(150 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(165 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(195 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(210 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(225 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(240 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(255 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(285 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(300 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(315 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(330 32 32)"/><line x1="32" y1="3.5" x2="32" y2="6.5" transform="rotate(345 32 32)"/></g>
+                    <polygon points="32,17 36,32 28,32" fill="#ff6b6b"/>
+                    <polygon points="32,47 36,32 28,32" fill="#e6f2ff"/>
+                    <g id="sunMark" style="display:none"><circle cx="32" cy="4.5" r="3.6" fill="#ffd700" stroke="#8a6508" stroke-width=".8"/></g>
+                </g>
+                <polygon points="32,1 35,7 29,7" fill="#ffffff"/>
+                <circle cx="32" cy="32" r="3" fill="#ffd700"/>
+            </svg>
+        </div>
+        <div class="hud-text">
+            <div id="clock" aria-live="off">--:--:-- --/---/----</div>
+            <div id="compassText">Compass: starting...</div>
+            <div id="sunText" class="sun-text"></div>
+        </div>
+    </div>
+    <div class="gamesbox">
+        <!-- V4.4.4.3 update: a LINK (it was a window that opened by itself and waited). It glows when a voice needs attention; the voice check opens only on a click. -->
+        <span data-wn-logo-top></span>   <!-- V4.4.4.4.2: the WebNine logo sits here, beside "Check voices" -->
+        <a href="#voices" role="button" id="voiceDoctorBtn" class="vd-top vd-link" title="Audition every language in this browser and fix what is missing">Check voices</a>
+        <!-- V5: no heading text any more - the gold drop-down shows game icons (js/games-menu.js); the name stays in aria-label / title -->
+        <select id="gamesSel" aria-label="Entertainment Games" title="Entertainment Games">
+            <option value="">&#127918; &#128377;&#65039; &#127950;&#65039; &#129513; &#127922; &#128640; &#9662;</option>
+        </select>
+    </div>
+</header>
+
+<div class="page">
+<main class="shell">
+    <!-- V4.4.4.4.1: heading and "Version ... Spring AI ..." stand on ONE line (css: .hero.one-line) -->
+    <div class="hero one-line">
+        <h1 class="gold-3d">PDF/JSON to Voice Translator - Online</h1>
+        <div id="versionBadge" class="version-badge" title="Application version and the AI framework used for the local-AI translation (Spring AI, in the language hub)"><span class="gold-3d vb-ver">Version 5.4.4</span><span class="gold-3d vb-ai" id="vbAi">Spring AI 1.1.7</span></div>
+        <div id="voiceInfo" class="tiny voice-beside"></div>   <!-- V5.2.2: moved here from under the lists -->
+        <!-- V4.4.4.4: the sub-title line "Best throughput · non-blocking · School friendly | Good morning - upload a PDF, ... South Indian accent." is switched off (commented out) so the tools move up. The greeting element stays (hidden): app.js fills it.
+        <p class="sub"><b>Best throughput &middot; non-blocking &middot; School friendly</b> &nbsp;|&nbsp; <span id="greeting">Welcome</span> - upload a PDF, see the text that will be read, translate it, and listen in a South Indian accent.</p>
+        -->
+        <span id="greeting" hidden>Welcome</span>
+    </div>
+
+    <!-- Messages and errors are floating pop-overs (see css/visual-errors.css): this element is NOT part of the page flow -->
+    <div id="notice" class="notice" hidden role="alert"></div>
+
+    <!-- Free area kept for future tools: empty = takes no space -->
+    <div id="appSlots" class="app-slots" aria-label="Reserved for future tools"></div>
+
+    <section class="panel compact">
+        <div class="row" id="analyzeRow">
+            <input type="file" id="pdfFile" title="PDF, Word (.docx), Excel (.xlsx), RTF, TXT file or a picture (PNG / JPG)" accept="application/pdf,.pdf,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/png,image/jpeg,.png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff,image/tiff,.docx,.rtf,.txt,text/plain,application/rtf,text/rtf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"/>
+            <button id="analyzeBtn">Analyze</button>
+            <span id="engineChip" class="chip">Translation engine: checking...</span>
+            <a href="/workbench/" id="wbLink" class="chip" target="_blank" rel="noopener" title="Dictionary, picture reading (OCR) and proofreading for ten languages">Non text contents view</a>
+            <!-- V5.3: "Test translation" retired from the screen (all translations are in place). app.js still binds to it, so it stays hidden + disabled. Old line:
+            <button id="selfTestBtn" type="button" class="ghost" title="Checks the chosen translation engine and translates a sample sentence (Edge: also downloads the model for the chosen language)">Test translation</button>
+            -->
+            <button id="selfTestBtn" type="button" class="ghost wn-retired" hidden disabled tabindex="-1" aria-hidden="true">Test translation</button>
+            <!-- V5.2.2 (layout round): moved here from the Style row - same buttons, same ids -->
+            <div class="json-actions in-analyze-row" id="jsonActions">
+                <button id="jsonTransBtn" type="button" title="Translates the JSON data into the chosen language, then reads it aloud with that language's Natural voice (South Indian voices for Kannada, Tamil, Telugu, Malayalam, Urdu)">Translate JSON &amp; speak</button>
+                <!-- V5.2.3: "Translate all pages in background" retired from the screen (it needs a paid cloud engine - Azure / Sarvam - and "Translate JSON & speak" does not use it).
+                     Its code in app.js stays, commented-out in effect: the button is kept hidden and disabled so no script breaks. -->
+                <button id="pretransBtn" type="button" class="ghost wn-retired" hidden disabled tabindex="-1" aria-hidden="true">Translate all pages in background</button>
+                <!-- V5.3.1: "Original JSON" is hidden (the JSON Preview already shows the JSON). It stays in the page as a SHADOW control, so its logic can still be used internally;
+                     it is never shown, never focusable, and "Translate JSON & speak" does not depend on it. -->
+                <button id="jsonOrigBtn" type="button" class="ghost wn-retired" hidden tabindex="-1" aria-hidden="true">Original JSON</button>
+                <span id="ocrBanner" class="ocr-top"></span>   <!-- V5.3.1: "Read N pages by picture" (V5.3.3.1: the word "junk" removed) - on the top line beside the JSON buttons -->
+                <span id="jsonProgress" class="tiny"></span>
+                <span id="bgProgress" class="tiny"></span>
+            </div>
+        </div>
+        <div class="toolgrid">
+            <label>Read / translate to
+                <select id="targetSel"></select>
+            </label>
+            <!-- V5.3.3.3 (owner, 4 Dec 2026): the "South Indian accent" list (Kochi, Mangaluru ...) is removed from the screen and everything below moves up.
+                 The list stays in the page as a hidden SHADOW control (the Arebhashe chip and the translation cache use its value); only the English accent choice
+                 (South Indian / Philippines) is shown in its place. Old markup:
+            <label id="accentWrap">South Indian accent
+                <select id="accentSel"></select>
+            </label> -->
+            <label id="accentWrap"><span class="wn-accent-title" hidden>South Indian accent</span>
+                <select id="accentSel" class="wn-shadow" tabindex="-1" aria-hidden="true"></select>
+            </label>
+            <label id="modeWrap">Mode
+                <select id="modeSel">
+                    <option value="translate">Translate - Microsoft Edge (free, built-in)</option>
+                    <option value="auto">Translate - Auto (best available, any language to any language)</option>
+                    <option value="translate-azure">Translate - Azure Translator (cloud, fastest)</option>
+                    <option value="translate-sarvam">Translate - Sarvam (cloud, best for Indian languages)</option>
+                    <option value="translate-ollama">Translate - Ollama (local)</option>
+                    <option value="orate">Orate - smooth to listen to (needs Ollama)</option>
+                    <option value="teach">Teach - with word help (needs Ollama)</option>
+                </select>
+            </label>
+            <label>Voice engine
+                <select id="ttsSel">
+                    <option value="edge">Edge Natural voices (free)</option>
+                    <option value="sarvam">Sarvam Bulbul v3 (cloud)</option>
+                </select>
+            </label>
+            <label>Voice
+                <select id="voiceSel"></select>
+            </label>
+            <!-- V4.4.2: switched off for now (kept here as comments so they can be switched back on):
+                 the "Hear sample" button, the "Voice check" button and the "Speed" list.
+            <button id="sampleBtn" type="button">Hear sample</button>
+            <button id="checkBtn" type="button" class="ghost">Voice check</button>
+            <label>Speed
+                <select id="speedSel">
+                    <option value="0.92" selected>Easy</option>
+                </select>
+            </label>
+            -->
+            <label>Audience
+                <select id="audienceSel" title="Who is listening: Students, Elders or Youth - every page is checked by the family-friendly page filter">   <!-- V4.4.4.4.2 -->
+                    <option value="students">Students</option>
+                    <option value="elders">Elders</option>
+                    <option value="youth">Youth</option>
+                    <!-- V5.2.2 SCHOOL EDITION: switched off (private edition only)
+                    <option value="adults">Adults (18+)</option>
+                    -->
+                </select>
+            </label>
+            <!-- V5.2.2 (layout round): "Style" now sits in the same row as the other drop-downs; the three JSON buttons moved up after "Test translation" (see #analyzeRow) -->
+            <!-- V5.3.1: the "Style" label and its drop-down are not shown in the School edition (default "Warm" is always used). The select stays in the page, hidden,
+                 so no script that reads #styleSel breaks. Old visible block:
+                        <label>Style
+                            <select id="styleSel">
+                                <option value="warm">Warm</option>
+                                [ V4.4.4.4.2: clearly different styles for gentle and bedtime reading (speed, pause between sentences, softness, pitch) ]
+                                <option value="warmer">Warmer (slower, gentle)</option>
+                                [ V5.0.1: switched off
+                                <option value="deep1">Deeper voice 1 (calm)</option>
+                                <option value="deep2">Deeper voice 2 (calmer, softer)</option>
+                                ]
+                                [ V5.2.2 SCHOOL EDITION: switched off (private edition only)
+                                <option value="deepfemale" hidden>Deep Voiced Female (Adults 18+)</option>
+                                ]
+                                <option value="bedtime">Bed Time Story voice (slowest, softest, long pauses)</option>
+                                <option value="lullaby">Lullaby voice (very soft and sweet)</option>   [ V4.4.4.4.2 ]
+                                <option value="mother">Mother's voice (warm and caring)</option>
+                                <option value="storyteller">Storyteller (expressive, for adventure stories)</option>
+                                <option value="leader">Female Leader (confident, inspiring)</option>
+                                <option value="clearloud">Clear and Loud (for elders - strong, slow words)</option>
+                                <option value="nila">Soft and slow</option>   [ V4.4.4.4.2: was "Nila - private reading (slower, softer)" - renamed for the school ]
+                            </select>
+                        </label>
+            -->
+            <!-- V5.3.1: #styleSel (hidden) removed completely - the narrator Style list is not needed for now. Everything reads "Warm" (see app.js STYLE_NOW). -->
+        </div>
+        <!-- V4.4.3: Tulu, Sanskrit, Konkani, Arabic, Persian - "this PDF is written in", the script Sanskrit / Konkani are read in, and a hint about the voice (js/coastal-langs.js) -->
+        <div id="coastalBar" class="coastal-bar" hidden></div>
+        <!-- V5.2.2 (layout round): the "Voice: ..." line + its HD badge moved up beside the version numbers (same element id, so every script still finds it) -->
+    </section>
+
+    <section class="player">
+        <input type="range" id="progressBar" min="1" max="1" value="1" step="1" aria-label="Page"/>
+        <div class="row playrow">
+            <button id="prevBtn">Prev</button>
+            <button id="playBtn">Play</button>
+            <button id="stopBtn">Stop</button>
+            <button id="nextBtn">Next</button>
+            <span class="pageno">Page <span id="currentPage">0</span> / <span id="totalPages">0</span></span>
+            <span id="status" class="tiny"></span>
+            <span class="tiny" id="skipInfo"></span>
+            <span class="tiny read-info" id="readInfo" hidden></span>   <!-- V4.4.4.5: "first pages ready in N s - the other pages are being read by RabbitMQ" -->
+            <!-- V5.3.1: #ocrBanner moved up to the "Translate JSON & speak" line (see #jsonActions) -->
+            <span class="tiny" id="flowInfo" title="Translation flow in Microsoft Edge: working / waiting / pages taken from saved translations"></span>
+        </div>
+        <div id="pageLinks" class="pagelinks" aria-label="Pages"></div>
+    </section>
+
+    <!-- V4.4.2: one chip per language - download progress of its Edge translator model, a dot for the dictionary service, and a quick language switch (js/lang-packs.js) -->
+    <div id="langPacks" class="lang-packs" aria-label="Languages: ready / downloading" hidden></div>
+
+    <section class="two signboards">     <!-- V4.4.4.4.1: the two panels look like 3D sign boards (css/v44441.css) -->
+        <div>
+            <h2>Original <span class="tiny" id="origTag"></span><span id="ocrTopSlot" class="ocr-top-slot" hidden></span></h2>   <!-- V5.4.2: the "Read this page by picture" button sits here (js/v542-ocr-top.js) -->
+            <div id="origPanel" class="gold-highlight">Waiting...</div>
+        </div>
+        <div>
+            <h2>Reading now <span class="tiny" id="transTag"></span></h2>
+            <div id="readingPreview" class="gold-highlight">Waiting...</div>
+        </div>
+    </section>
+
+    <!-- Changes only for 'Translate JSON & speak', 'Translate all pages in background' buttons microservices -->
+    <!-- V5.0.1: the JSON preview sits on a 3D sign board like "Original" / "Reading now", and beside it the NEW board with the JSON text in the chosen language only (js/v501-ops.js) -->
+    <section class="jsonbox two signboards json-boards">
+        <div>
+            <h2>JSON preview <span class="tiny" id="jsonBoardTag"></span></h2>
+        <!-- V5: the "Translate JSON & speak" buttons moved up beside Style (see #styleJsonRow) -->
+        <details id="jsonDetails">
+            <summary>JSON preview <span class="tiny" id="jsonTag">(first 3 readable pages, short)</span></summary>
+            <pre id="jsonContainer" class="json-pretty">Upload a PDF...</pre>
+        </details>
+        </div>
+        <div>
+            <h2>JSON text <span class="tiny" id="jsonLangTag"></span></h2>
+            <div id="jsonLangPanel" class="gold-highlight json-lang" aria-live="polite">Waiting...</div>
+        </div>
+    </section>
+</main>
+<!-- V5: the School Login "sliding door": fixed on the right, pulled open / pushed shut with the bookmark tab (js/school-door.js) -->
+<aside class="right-dock school" id="schoolPanel" aria-label="School Login panel">
+    <div class="bm-wrap"><button type="button" id="schoolTab" class="school-tab" title="School Login - pull this bookmark to the left to open the door, push it to the right to close it (or click it)" aria-expanded="false"><span class="bm-cap"></span><span class="bm-text">School Login</span></button></div>
+</aside>
+</div>
+
+<script src="js/visual-errors.js?v=5.3"></script>
+    <script src="js/text-only.js?v=4.4.4.4.4"></script>
+    <script src="js/edge-translate.js?v=5.3"></script>   <!-- V5.0.3: model loading is never aborted / restarted (the "Load time 7:59" loop) -->
+    <script src="js/compat.js?v=4.4.4.4.4"></script>
+    <script src="js/single-tab.js?v=5.3"></script>
+    <script src="js/voice-doctor.js?v=5.3.3.3b"></script>
+    <script src="js/lang-packs.js?v=5.2.2b"></script>
+    <script src="js/coastal-langs.js?v=5.4.1"></script>
+    <script src="school/school-common.js?v=4.4.4.4.4"></script>
+    <script src="js/flow.js?v=4.4.4.4.4"></script>
+    <script src="js/trans-cache.js?v=4.4.4.4.4"></script>
+    <script src="js/session-keep.js?v=4.4.4.4.4"></script>
+    <script src="js/speech.js?v=5.3.3.3b"></script>
+    <script src="js/cloud-voice.js?v=4.4.4.4.4"></script>
+    <script src="js/voice-router.js?v=4.4.4.4.4"></script>
+    <script src="js/voice-gender.js?v=4.4.4.4.4"></script>   <!-- V4.4.4.4: gender rules for every voice / language -->
+    <script src="js/gender-anchor.js?v=4.4.4.4.4"></script>  <!-- V4.4.4.4: the person in a narration keeps the same gender in every sentence -->
+<script src="js/audience.js?v=4.4.4.4.4"></script>   <!-- V4.4.4.4.2: Students / Elders / Youth modes + family-friendly filter -->
+<script>window.PDFVOICE_NO_ADULTS = true;</script>   <!-- V5.2.2 SCHOOL EDITION -->
+<script src="js/v53-splitwords.js?v=5.3b"></script>   <!-- V5.3: rejoins split English letters ("y o ur" -> "your") before translation; Original panel unchanged -->
+<script src="js/app.js?v=5.4.3"></script>
+<script src="js/engine-gate.js?v=5.2.4"></script>   <!-- V4.4.4.4.1: engines / languages whose ID is not set are dimmed -->
+<script src="js/hud.js?v=5.4.2"></script>
+<script src="js/games-menu.js?v=5.3.3.3"></script>
+<script src="js/top-link.js?v=4.4.4.4.4"></script>
+<script src="js/studio-slab.js?v=4.4.4.4.4"></script>   <!-- V4.4.4.4.4: shows only with ?studio=1 (Run_All.bat) -->
+<script src="school/panel.js?v=5.0.1"></script>
+<script src="school/login-smart.js?v=5.2"></script>   <!-- V5.2: Admin login is prioritised - an Admin typing under "Student login" is switched to Admin login (short button animation) -->
+<!-- V5.2.2 SCHOOL EDITION: switched off (private edition only)
+<script src="school/admin-features.js?v=5.0.1"></script>   <!-- V5.0.1: admin switch for the Deep Voiced Female combo --]
+-->
+<script src="js/school-door.js?v=5.0"></script>   <!-- V5: bookmark tab + sliding door -->
+<script src="js/msg-window.js?v=5.4.1"></script>   <!-- V5: floating message window -->
+<script src="js/v5-ui.js?v=5.0"></script>   <!-- V5: gold button sequence after Analyze, thin scroll marker -->
+<!-- Changes only for 'Translate JSON & speak', 'Translate all pages in background' buttons microservices -->
+<script src="js/camel-feed.js?v=5.0.1"></script>   <!-- V5.0.1: Camel JSON services (camel-json-services) for the two JSON buttons only -->
+<script src="js/v501-ops.js?v=5.4.1"></script>     <!-- V5.0.1: JSON buttons work after a file is chosen, Analyze / Translate take turns, chosen-language JSON board, auto-play, gold spray, Messages button -->
+<!-- V5.2.2 SCHOOL EDITION: switched off (private edition only)
+<script src="js/deep-female.js?v=5.0.1"></script>  <!-- V5.0.1: "Deep Voiced Female" + Adults (18+) combo --]
+-->
+<script src="js/darcl.js?v=5.4.4&amp;o=5.0.1"></script>        <!-- V5.0.1: DARCL (the robot) On / Off chip -->
+<!-- Changes only for the new Camel microservices (V5.0.2): document page cache (8103) and model warm-up scheduler (8104). Both are idle helpers: Analyze, Play and the lists never call them. -->
+<script src="js/camel-doccache.js?v=5.0.2"></script>   <!-- V5.0.2: Camel document page cache: instant first pages when the same file is chosen again -->
+<script src="js/hd-voice.js?v=5.3b"></script>          <!-- V5.0.2: HD (Microsoft Natural) translator voices, MS Edge only: preferred in speech.js, gold HD badge -->
+<script src="js/v53-hd.js?v=5.3b"></script>            <!-- V5.3: gold "HD" corner on each of the 15 language chips whose Microsoft Natural (HD) voice is on this PC -->
+<script src="js/model-gentle.js?v=5.0.2"></script>
+<script src="js/json-float.js?v=5.0.2"></script>   <!-- V5.0.2: JSON boards hover over the (dimmed) Analyze boards -->   <!-- V5.0.2: first-run language-model downloads 2 at a time (language-models folder) -->
+<!-- V5.2.2 SCHOOL EDITION: switched off (private edition only)
+<script src="js/adults-lock.js?v=5.0.2"></script>   <!-- V5.0.2: Adults (18+) only with Deep Voiced Female; the other audiences use every other style --]
+-->
+<script src="js/camel-warmup.js?v=5.0.2"></script>     <!-- V5.0.2: Camel model warm-up scheduler: loads one more ready language model while the page is quiet -->
+<script src="brand/brand.js?v=4.4.4.4.4"></script>
+<script src="js/screen-theme.js?v=5.4.2"></script>   <!-- V4.4.4.4.2: Screen settings - classic blue / nature screen with bubbles / plain colour -->   <!-- V4.4.4.5: WebNine logo + footer on every screen -->
+<script src="js/v503-tidy.js?v=5.0.3"></script>   <!-- V5.0.3: Games width, Nature panel tucked under the School Login bookmark -->
+<script src="js/v503-flow.js?v=5.2.2"></script>   <!-- V5.0.3: JSON boards only for "Translate JSON & speak", no "Analyze boards" button, instant text of the next 3 pages while the translation comes -->
+<script src="js/v52-quick.js?v=5.3.3.3b"></script>   <!-- V5.2: QUICK LANE - a page is never kept waiting for Edge's model load: an online translator with a key on this PC joins after a few seconds -->
+<script src="js/v543-page-ahead.js?v=5.4.3"></script>   <!-- V5.4.3: PAGE-AHEAD - the page on screen and the next 3 are translated by the server in parallel (Java /api/v1/page-ahead); offline = Edge as before -->
+  <script src="js/v52-bgtune.js?v=5.2"></script>
+  <script src="js/v52-saver.js?v=5.3.3.3b"></script>
+  <script src="js/v52-light.js?v=5.2.4"></script>   <!-- V5.2: hourglass pop-in + slow-PC governor (typing stays smooth) -->
+  <script src="js/v53-prewarm.js?v=5.2.2"></script>   <!-- V5.2.2: pages pre-translated at start-up by DARCL (first 2 pages of the last / heaviest PDF, last 2 languages) are on screen at once -->
+  <script src="js/v522-layout.js?v=5.2.4"></script>
+  <script src="js/darcl-robot.js?v=5.3"></script>   <!-- V5.2.3: animated DARCL robot (bobs, blinks, waves when On, walks while reading) -->   <!-- V5.2.2 layout round: hourglass inside "Reading now", Sanskrit text preview, Sanskrit never switched away by a status blip -->
+  <script src="js/v525-flash.js?v=5.4.1"></script>        <!-- V5.2.5: messages flash 5 s in the free side area; information / warning cards close by themselves -->
+  <script src="js/v525-arebhashe.js?v=5.3.3.3b"></script>    <!-- V5.2.5: Arebhashe (Sullia / Kodagu) = Kannada + the client's Arebhashe word list -->
+  <!-- V5.4.2 (owner, 4 Dec 2026): the 2 control boxes under the School Login marker are removed - "not effective much". Volume = the PC's own volume again.
+  <script src="js/v525-volume.js?v=5.2.5"></script>   [ V5.2.5 round 2: vertical volume bar under the School Login bookmark ]
+  <script src="js/v531-volume-system.js?v=5.3.1"></script>   [ V5.3.1: the volume bar sets the REAL sound level of the PC (system-volume service) ]
+  -->
+  <script src="js/v5332-speed.js?v=5.4.2"></script>   <!-- V5.4.2: NO bar any more - only keeps every voice at 1.10x -->   <!-- V5.3.3.2: talking-speed bar beside the volume bar (0.85x - 1.35x, default 1.10x) -->
+  <script src="js/v531-analyze-resume.js?v=5.3.3.1"></script>   <!-- V5.3.1: Analyze pressed while it is reading aloud: the reading resumes by itself when the new pages are ready -->
+  <script src="js/v544-awake.js?v=5.4.4"></script>   <!-- V5.4.4: AWAKE GUARD - keep-awake lock from the start, heartbeat, server rests when unused, a mouse move wakes it + the Camel services at once (DARCL waves); idle never shown -->
+  <script src="js/v544-resume.js?v=5.4.4"></script>   <!-- V5.4.4: RESUME WATCHER - remembers the user's place in this tab (PDF, page, lists, reading) and puts it back after a refresh; new launch = fresh start -->
+  <script src="js/v531-idle-guard.js?v=5.4.4"></script>   <!-- V5.3.1: idle / sleeping-tab guard: keep-awake lock, wake-up check, clear "Edge put this page to sleep" notice -->
+  <script src="js/v531-silent-bg.js?v=5.3.1"></script>   <!-- V5.3.1: the rest of the pages are translated quietly after "Translate JSON & speak" (the background button is retired) -->
+  <script src="js/v531-activity-log.js?v=5.3.3.3b"></script>   <!-- V5.3.1: writes every input / result / action (Messages, Games) to logs/activity-DATE.log (service /api/v1/activity) -->
+  <script src="js/v531-games.js?v=5.3.3.3"></script>   <!-- V5.3.3.3: the 3 browser games are a group of the ONE games list (was: V5.3.1 "Games V1.0" button beside the Entertainment list) - 3 browser games (Typing Racer, Akshara Catch, Memory Match) -->
+  <script src="js/v531-human-voice.js?v=5.3.3.3b"></script>
+  <script src="js/v533-ocr-guide.js?v=5.4.2"></script>   <!-- V5.3.3: OCR button breathes, robot points at it (V5.4.2: no text tip, page glides to the top) -->
+  <script src="js/v542-ocr-top.js?v=5.4.2"></script>   <!-- V5.4.2: OCR button on top of the "Original" panel; a click glides the page to the top -->   <!-- V5.3.1: per-language human voice profiles (speed, natural pitch, breaths, prosody) -->
+  <script src="js/v5331-english-accent.js?v=5.3.3.2"></script>   <!-- V5.3.3.1: English accent choice - South Indian or Philippines (female), never foreign -->
+  <script src="js/v5333-top-one.js?v=5.4.1"></script>   <!-- V5.3.3.3: the 5 top tools (Screen, Check voices, Games, Messages, DARCL) open ONE at a time; Log inside the page (no second Edge window) -->
+  <script src="js/v54-logcheck.js?v=5.4"></script>   <!-- V5.4: "Log check" (Admin / developer) - the logs of EVERY service, failures, a report to e-mail (offline) - service /api/v1/logcheck -->
+  <script src="js/v541-magic-top.js?v=5.4.2"></script>   <!-- V5.4.1: Screen / Check voices / DARCL hide; hovering Games or Log check fills the top bar with magic gas + stars and they appear (soft bell) -->
+  <!-- V5.3.0: replaced by js/v530-core.js (louder swish + language-switch swish). Old line:
+  <script src="js/v525-swish.js?v=5.2.5"></script>
+  -->
+  <script src="js/v525-nature.js?v=5.2.5"></script>   <!-- V5.2.5 round 2: Nature screens change this window's background (no take-over) -->
+  <script src="js/v530-core.js?v=5.3.3.1"></script>     <!-- V5.3.0: auto Analyze + language list, HD flare, JSON-board highlight, confetti on auto-close, swish -->
+  <script src="js/cosmos-loader.js?v=5.3.0"></script>   <!-- V5.3.0: tiny async loader of the OPTIONAL Cosmos pass-time (own server, port 8106; off unless the Admin enables it) -->
+  <script src="school/admin-cosmos.js?v=5.3.0"></script>   <!-- V5.3.0: Admin screen switch "Cosmos pass-time" -->
+</body>
+</html>

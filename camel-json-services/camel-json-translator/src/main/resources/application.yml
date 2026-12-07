@@ -1,0 +1,18 @@
+# V5.0.1 - camel-json-translator: pages through the language hub, for "Translate JSON & speak" / "Translate all pages in background" only
+server:
+  port: ${PORT:8099}
+spring:
+  application:
+    name: camel-json-translator
+  jmx:
+    enabled: false
+camel:
+  springboot:
+    name: camel-json-translator
+    main-run-controller: true
+translator:
+  workers: ${CAMEL_JSON_WORKERS:3}
+hub:
+  url: ${COASTAL_URL:http://localhost:8097/api/v1/coastal}
+  timeout-ms: ${CAMEL_JSON_HUB_TIMEOUT:45000}
+  status-every-ms: 30000

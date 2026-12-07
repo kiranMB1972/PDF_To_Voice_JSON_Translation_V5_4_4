@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="en"><head>
+    <link rel="icon" type="image/png" href="/brand/webnine-favicon.png?v=5.0.1"/><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"/><title>Karmalina - Ocean Pearl Dive</title><style>html,body{margin:0;height:100%;background:#0b3a68;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Georgia,serif}canvas{display:block}#overlay{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,40,85,.8);color:#ffd700;text-align:center;padding:20px;cursor:pointer}#ovTitle{font-size:clamp(24px,5vw,44px);font-weight:bold;text-shadow:2px 2px 0 #8a6508,4px 4px 10px #0a2f55}#ovText{margin-top:14px;color:#e6f2ff;max-width:640px;line-height:1.55}.tc{position:fixed;bottom:76px;display:flex;gap:10px;z-index:5}.tc.l{left:14px}.tc.r{right:14px}.tb{width:70px;height:70px;border-radius:50%;border:3px solid #ffd700;background:rgba(12,62,112,.7);color:#ffd700;font:bold 14px Georgia,serif;display:flex;align-items:center;justify-content:center}@media (hover:hover) and (pointer:fine){.tc{display:none}}</style><link rel="stylesheet" href="../brand/brand.css?v=4.4.4.4.2"/></head><body><script src="../brand/brand.js?v=4.4.4.4.2" data-wn-game></script><!-- V4.4.4.4.2: WebNine logo + footer -->
+<!-- V4.4.4.4.2 - an original adventure with Karmalina (the project's own sea-shell character): a sunlit reef, clams with pearls, bubble streams for air. Drawn by code, sounds by the browser (shared mute button). ES5 for old Edge. -->
+<canvas id="c"></canvas><div id="overlay"><div id="ovTitle"></div><div id="ovText"></div></div>
+<div class="tc l"><div class="tb" data-act="left">&#9664;</div><div class="tb" data-act="right">&#9654;</div></div><div class="tc r"><div class="tb" data-act="up">&#9650;</div><div class="tb" data-act="down">&#9660;</div><div class="tb" data-act="act">SHIELD</div></div>
+<script src="common.js"></script>
+<script>
+(function () {
+  'use strict';
+  var R = GK.rand, C = GK.clamp;
+  var K, clams, jelly, vents, fish, parts, bubbles, air, pearls, shield, scd, inv, weeds;
+  function reset() {
+    var w = GK.w, h = GK.h;
+    K = { x: w * 0.2, y: h * 0.5, vx: 0, vy: 0, face: 1, ph: 0 }; air = 100; pearls = 0; shield = 0; scd = 0; inv = 0; parts = []; bubbles = [];
+    clams = []; for (var i = 0; i < 6; i++) clams.push({ x: w * (0.1 + i * 0.16) + R(-20, 20), y: h - 50, ph: R(0, 6), cd: 0 });
+    jelly = []; for (var j = 0; j < 3; j++) jelly.push({ x: R(w * 0.4, w - 40), y: R(h * 0.25, h * 0.7), vx: R(-30, 30), ph: R(0, 6) });
+    vents = [{ x: w * 0.33 }, { x: w * 0.75 }]; fish = []; for (var f = 0; f < 10; f++) fish.push({ x: R(0, w), y: R(h * 0.15, h * 0.75), v: R(30, 70), s: R(0.6, 1.2), c: ['#ffb35c', '#7fd8ff', '#ff8ad5', '#ffe680'][f % 4] });
+    weeds = []; for (var k = 0; k < 14; k++) weeds.push({ x: R(0, w), h: R(40, 110), ph: R(0, 6) });
+  }
+  function burst(x, y, col, n) { for (var i = 0; i < n; i++) { var a = R(0, 6.283), v = R(30, 160); parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.8, max: 0.8, col: col, r: R(2, 4) }); } }
+  function update(dt) {
+    var w = GK.w, h = GK.h, ax = (GK.keys.right ? 1 : 0) - (GK.keys.left ? 1 : 0), ay = (GK.keys.down ? 1 : 0) - (GK.keys.up ? 1 : 0);
+    if (GK.ptr.down) { var dx = GK.ptr.x - K.x, dy = GK.ptr.y - K.y, d = Math.sqrt(dx * dx + dy * dy); if (d > 12) { ax = dx / d; ay = dy / d; } }
+    K.vx += ax * 520 * dt; K.vy += ay * 520 * dt + 20 * dt; K.vx *= 0.93; K.vy *= 0.93; K.x = C(K.x + K.vx * dt, 20, w - 20); K.y = C(K.y + K.vy * dt, 70, h - 40); if (ax) K.face = ax > 0 ? 1 : -1; K.ph += dt * (2 + Math.abs(K.vx) / 60);
+    air -= dt * 6; if (scd > 0) scd -= dt; if (shield > 0) shield -= dt; if (inv > 0) inv -= dt;
+    if (GK.pressed('act') && scd <= 0) { shield = 2; scd = 4; GK.beep(330, 0.35, 'sine', 0.05); burst(K.x, K.y, '#9ff4ff', 16); }
+    if (Math.random() < 0.15) parts.push({ x: K.x + R(-6, 6), y: K.y - 10, vx: R(-10, 10), vy: -50, life: 1, max: 1, col: 'rgba(220,255,255,.8)', r: R(1.5, 3) });
+    vents.forEach(function (v) { if (Math.random() < 0.5) bubbles.push({ x: v.x + R(-12, 12), y: h - 30, r: R(4, 10), vy: R(60, 110) }); if (Math.abs(K.x - v.x) < 34) air = Math.min(100, air + dt * 40); });
+    for (var b = bubbles.length - 1; b >= 0; b--) { var bb = bubbles[b]; bb.y -= bb.vy * dt; bb.x += Math.sin(bb.y * 0.05) * 0.4; if (bb.y < 50) bubbles.splice(b, 1); }
+    if (bubbles.length > 160) bubbles.splice(0, bubbles.length - 160);
+    clams.forEach(function (c) { c.ph += dt; c.cd -= dt; var openNow = Math.sin(c.ph * 0.9) > 0.2 && c.cd <= 0;
+      if (openNow && Math.abs(K.x - c.x) < 30 && Math.abs(K.y - (c.y - 14)) < 34) { pearls++; GK.score += 50; c.cd = 6; burst(c.x, c.y - 14, '#fff6e0', 18); GK.beep(1046, 0.1, 'sine', 0.05); GK.beep(1568, 0.16, 'sine', 0.035); } c.open = openNow; });
+    jelly.forEach(function (j) { j.ph += dt; j.x += j.vx * dt; j.y += Math.sin(j.ph * 1.4) * 30 * dt; if (j.x < 30 || j.x > w - 30) j.vx = -j.vx;
+      if (Math.abs(K.x - j.x) < 30 && Math.abs(K.y - j.y) < 34) { if (shield > 0) { j.vx = (j.x > K.x ? 1 : -1) * 90; j.x += j.vx * 0.1; } else if (inv <= 0) { air -= 25; inv = 1.4; GK.beep(160, 0.3, 'square', 0.05); burst(K.x, K.y, '#ff8ad5', 18); } } });
+    fish.forEach(function (f) { f.x += f.v * dt; if (f.x > w + 30) { f.x = -30; f.y = R(h * 0.15, h * 0.75); } });
+    for (var i = parts.length - 1; i >= 0; i--) { var p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; }
+    if (parts.length > 400) parts.splice(0, parts.length - 400);
+    GK.score += dt;
+    if (air <= 0) { air = 0; GK.gameOver('Out of air - ' + pearls + ' pearls'); }
+  }
+  function karmalina(ctx, t) {                                      // Karmalina swimming: dark braid, small scallop shell in her hair, sea-green to coral shell dress
+    ctx.save(); ctx.translate(K.x, K.y); ctx.scale(K.face, 1); ctx.rotate(0.9 + Math.sin(K.ph) * 0.06);
+    ctx.strokeStyle = '#c98a62'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-4, 14); ctx.lineTo(-4 + Math.sin(K.ph * 2) * 5, 30); ctx.moveTo(4, 14); ctx.lineTo(4 - Math.sin(K.ph * 2) * 5, 30); ctx.stroke();
+    var dr = ctx.createLinearGradient(0, -12, 0, 18); dr.addColorStop(0, '#2fb8a6'); dr.addColorStop(1, '#ff8a70'); ctx.fillStyle = dr;
+    ctx.beginPath(); ctx.moveTo(-7, -12); ctx.lineTo(7, -12); ctx.lineTo(13, 16); for (var k = 0; k < 4; k++) ctx.quadraticCurveTo(10 - k * 6, 20, 7 - k * 6, 16); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#3b2a3a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-9, -22); ctx.quadraticCurveTo(-20 - Math.sin(t * 3) * 3, -6, -14, 10); ctx.stroke();
+    ctx.fillStyle = '#3b2a3a'; ctx.beginPath(); ctx.arc(-1, -24, 12, Math.PI * 0.9, Math.PI * 2.2); ctx.fill();
+    ctx.fillStyle = '#c98a62'; ctx.beginPath(); ctx.arc(1, -21, 10, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#ffd3a8'; ctx.beginPath(); ctx.moveTo(-10, -31); for (var f = 0; f <= 6; f++) { var a = Math.PI + f * Math.PI / 6; ctx.lineTo(-1 + Math.cos(a) * 11, -31 + Math.sin(a) * 9); } ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2a1a1a'; ctx.beginPath(); ctx.arc(5, -22, 1.8, 0, 6.283); ctx.arc(-1, -22, 1.8, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#8a3a3a'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(2, -18, 3, 0.2, 2.6); ctx.stroke();
+    ctx.restore();
+    if (shield > 0) { var sh = ctx.createRadialGradient(K.x - 8, K.y - 10, 4, K.x, K.y, 40); sh.addColorStop(0, 'rgba(255,255,255,.35)'); sh.addColorStop(0.7, 'rgba(150,240,255,.15)'); sh.addColorStop(1, 'rgba(120,220,255,.55)'); ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(K.x, K.y, 38 + Math.sin(t * 10) * 2, 0, 6.283); ctx.fill(); }
+  }
+  function draw(ctx, w, h) {
+    if (!K) return;
+    var t = GK.time, sea = ctx.createLinearGradient(0, 0, 0, h); sea.addColorStop(0, '#3fb6e8'); sea.addColorStop(0.5, '#1f7fbf'); sea.addColorStop(1, '#0f4a8a'); ctx.fillStyle = sea; ctx.fillRect(0, 0, w, h);
+    ctx.save(); ctx.globalAlpha = 0.12; ctx.fillStyle = '#ffffff'; for (var r = 0; r < 6; r++) { var rx = w * (0.1 + r * 0.17) + Math.sin(t * 0.4 + r) * 30; ctx.beginPath(); ctx.moveTo(rx - 20, 0); ctx.lineTo(rx + 20, 0); ctx.lineTo(rx + 90, h); ctx.lineTo(rx + 10, h); ctx.fill(); } ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); for (var x = 0; x <= w; x += 16) ctx.lineTo(x, 46 + Math.sin(x * 0.03 + t * 2) * 4); ctx.stroke();
+    fish.forEach(function (f) { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.s, f.s); ctx.fillStyle = f.c; ctx.beginPath(); ctx.ellipse ? ctx.ellipse(0, 0, 14, 7, 0, 0, 6.283) : ctx.arc(0, 0, 9, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-22, -7 + Math.sin(t * 8 + f.x) * 2); ctx.lineTo(-22, 7); ctx.fill(); ctx.fillStyle = '#14408a'; ctx.beginPath(); ctx.arc(7, -2, 1.8, 0, 6.283); ctx.fill(); ctx.restore(); });
+    var sand = ctx.createLinearGradient(0, h - 60, 0, h); sand.addColorStop(0, '#f2d79a'); sand.addColorStop(1, '#c99a5a'); ctx.fillStyle = sand; ctx.beginPath(); ctx.moveTo(0, h);
+    for (var sx = 0; sx <= w; sx += 30) ctx.lineTo(sx, h - 40 - Math.sin(sx * 0.02) * 10); ctx.lineTo(w, h); ctx.fill();
+    weeds.forEach(function (wd) { ctx.strokeStyle = '#2f9a5a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(wd.x, h - 30); for (var s = 1; s <= 5; s++) ctx.lineTo(wd.x + Math.sin(t * 1.5 + wd.ph + s) * s * 2.5, h - 30 - wd.h * s / 5); ctx.stroke(); });
+    ctx.fillStyle = '#ff8a8a'; for (var cr = 0; cr < 5; cr++) { var cx = w * (0.05 + cr * 0.22); ctx.beginPath(); ctx.arc(cx, h - 40, 14, Math.PI, 0); ctx.fill(); ctx.fillRect(cx - 3, h - 70, 6, 30); ctx.beginPath(); ctx.arc(cx, h - 72, 8, 0, 6.283); ctx.fill(); }
+    vents.forEach(function (v) { ctx.fillStyle = '#8a7a6a'; ctx.beginPath(); ctx.arc(v.x, h - 34, 16, Math.PI, 0); ctx.fill(); });
+    bubbles.forEach(function (b) { var g = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, 1, b.x, b.y, b.r); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(170,240,255,.25)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.283); ctx.fill(); });
+    clams.forEach(function (c) { var op = c.open ? 0.7 : 0.08; ctx.save(); ctx.translate(c.x, c.y);
+      ctx.fillStyle = '#b48ad8'; ctx.beginPath(); ctx.ellipse ? ctx.ellipse(0, 0, 26, 10, 0, 0, Math.PI) : ctx.arc(0, 0, 20, 0, Math.PI); ctx.fill();
+      if (c.open && c.cd <= 0) { var pg = ctx.createRadialGradient(-3, -9, 1, 0, -6, 9); pg.addColorStop(0, '#ffffff'); pg.addColorStop(1, '#f2d9c0'); ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, -6, 8, 0, 6.283); ctx.fill(); }
+      ctx.rotate(-op); ctx.fillStyle = '#c9a2ea'; ctx.beginPath(); ctx.ellipse ? ctx.ellipse(18, 0, 26, 10, 0, Math.PI, 0) : ctx.arc(18, 0, 20, Math.PI, 0); ctx.fill(); ctx.restore(); });
+    jelly.forEach(function (j) { ctx.fillStyle = 'rgba(255,140,210,.75)'; ctx.beginPath(); ctx.arc(j.x, j.y, 18, Math.PI, 0); ctx.fill(); ctx.strokeStyle = 'rgba(255,170,220,.7)'; ctx.lineWidth = 2;
+      for (var k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(j.x + k * 7, j.y); ctx.quadraticCurveTo(j.x + k * 7 + Math.sin(t * 4 + k) * 6, j.y + 16, j.x + k * 7, j.y + 30); ctx.stroke(); } });
+    if (!(inv > 0 && Math.floor(t * 14) % 2)) karmalina(ctx, t);
+    parts.forEach(function (p) { ctx.globalAlpha = C(p.life / p.max, 0, 1); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); }); ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(11,58,104,.8)'; GK.rr(ctx, 12, 44, 200, 30, 10); ctx.fill(); ctx.fillStyle = air < 25 ? '#ff8a8a' : '#9ff4ff'; ctx.font = 'bold 14px Georgia, serif'; ctx.textAlign = 'left'; ctx.fillText('Air', 22, 64);
+    ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(56, 54, 144, 12); ctx.fillStyle = air < 25 ? '#ff6b6b' : '#7fe8ff'; ctx.fillRect(56, 54, 1.44 * Math.max(0, air), 12);
+  }
+  GK.start({ id: 'ocean-pearl-dive', title: 'Karmalina - Ocean Pearl Dive', sound: true,
+    tip: 'Karmalina dives for pearls! Arrows / WASD (or hold the screen) to swim. Collect pearls from the clams while they are open, swim through the bubble streams for air, and press Space / Shift for her bubble shield against jellyfish.',
+    reset: reset, update: update, draw: draw, hud: function () { return 'Pearls ' + pearls; } });
+})();
+
+</script>
+</body></html>

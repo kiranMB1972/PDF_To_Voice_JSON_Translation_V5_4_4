@@ -1,0 +1,81 @@
+/* V5.3 - NEW file (loads last, so it wins). Looks only; no logic, no animation, no CPU cost (everything is drawn once).
+   1. Volume bar: a little lower, away from the School Login strip, both ends fully round (a pill)
+   2. The two marker strips ("School Login" bookmark + "Studio" handle): deeper 3D - a real thickness edge and a curved, lit face
+   3. "Original" board one inch (96 px) narrower, "Reading now" one inch wider towards the left (the boards together keep their width)
+   4. Heading "PDF/JSON to Voice Translator - Online": deeper 3D lettering (bevel + extrusion + cast shadow) - also in the slow-PC "lite" mode (painted once, no CPU)
+   5. "Test translation" retired from the screen (the button stays in the page, hidden + disabled, so no script breaks) */
+
+/* ---- 1. volume bar (js/v525-volume.js) - V5.2.6 had: top: 188px; height: 150px; border-radius: 0 0 12px 12px; padding: 20px 0 6px ---- */
+#wnVol { top: 238px; height: 168px; padding: 28px 0 24px; border-radius: 20px;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.7), inset -1px -1px 0 rgba(60,40,0,.6), inset 0 10px 8px -8px rgba(255,255,255,.55), inset 0 -10px 8px -8px rgba(60,40,0,.55); }
+#wnVol .ico { top: 7px; }
+#wnVol .trk { border-radius: 5px; }
+
+/* ---- 2a. School Login bookmark: a thick gold marker - stacked edge (its thickness) + a cast shadow; the face is curved (darker at both sides, light along the ridge) ---- */
+.bm-wrap {
+  -webkit-filter: drop-shadow(-1px 0 0 #a77a00) drop-shadow(-1px 1px 0 #8a6300) drop-shadow(-1px 1px 0 #6d4d00) drop-shadow(-1px 1px 0 #523900) drop-shadow(-6px 9px 7px rgba(3,10,28,.66));
+          filter: drop-shadow(-1px 0 0 #a77a00) drop-shadow(-1px 1px 0 #8a6300) drop-shadow(-1px 1px 0 #6d4d00) drop-shadow(-1px 1px 0 #523900) drop-shadow(-6px 9px 7px rgba(3,10,28,.66));
+}
+.school-tab:after { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(40,25,0,.38) 0%, rgba(40,25,0,0) 16%, rgba(255,255,255,.22) 36%, rgba(255,255,255,0) 52%, rgba(40,25,0,0) 78%, rgba(40,25,0,.42) 100%),
+              linear-gradient(180deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 10%, rgba(0,0,0,0) 86%, rgba(40,25,0,.3) 100%); }
+.school-tab .bm-text { text-shadow: 0 1px 0 rgba(255,255,255,.8), 0 -1px 0 rgba(60,40,0,.6), 1px 0 0 rgba(255,250,210,.6); }
+
+/* ---- 2b. Studio handle: thick brushed steel marker - stacked edge + cast shadow + curved face ---- */
+#studioHandle {
+  box-shadow: -1px 1px 0 #a9b3be, -2px 2px 0 #939ea9, -3px 3px 0 #7d8894, -4px 4px 0 #67727e, -5px 5px 0 #525c67,
+              -10px 11px 14px rgba(0,0,0,.55),
+              inset 2px 0 0 #fff, inset -3px 0 0 rgba(40,50,62,.55), inset 0 -3px 0 rgba(0,0,0,.3), inset 0 3px 0 rgba(255,255,255,.85),
+              inset 8px 0 10px -6px rgba(255,255,255,.7), inset -10px 0 12px -6px rgba(30,38,48,.55);
+  text-shadow: 0 1px 0 #fff, 0 -1px 0 rgba(60,70,82,.45);
+}
+
+/* ---- 3. the two Analyze boards: "Original" 96 px (one inch) narrower, "Reading now" 96 px wider to the left. The JSON boards are not touched. ---- */
+.two.signboards:not(.json-boards) { grid-template-columns: minmax(0, calc((100% - 18px) / 2 - 96px)) minmax(0, 1fr); }
+@media (max-width: 1100px) { .two.signboards:not(.json-boards) { grid-template-columns: minmax(0, calc((100% - 18px) / 2 - 48px)) minmax(0, 1fr); } }
+@media (max-width: 760px)  { .two.signboards:not(.json-boards) { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- 4. heading: deeper 3D lettering (css/v525-look.css kept; this rule wins over it). It is ALSO kept in the slow-PC lite mode: V5.2.6 dropped it there, so on most
+        school PCs the heading looked flat. A still text shadow is painted once with the page - no CPU while working. ---- */
+html .hero h1.gold-3d, html.wn-lite .hero h1.gold-3d {
+  color: #ffe14d;
+  -webkit-text-stroke: .5px #fff3a6;
+  text-shadow:
+    0 -1px 0 #fffbe0,                                                   /* lit top bevel */
+    0 1px 0 #f0c000, 1px 2px 0 #dcaa00, 2px 3px 0 #c79500, 3px 4px 0 #b08200, 4px 5px 0 #997000,   /* extrusion (the letters' thickness) */
+    5px 6px 0 #825d00, 6px 7px 0 #6b4c00, 7px 8px 0 #553b00, 8px 9px 0 #402c00,
+    9px 11px 4px rgba(0,0,0,.45), 11px 15px 16px rgba(2,12,32,.72),     /* cast shadow on the blue */
+    0 0 20px rgba(255,214,60,.32);                                      /* soft gold glow */
+  letter-spacing: .015em;
+}
+
+/* ---- 5. "Test translation" - retired from the screen ---- */
+#selfTestBtn.wn-retired, #analyzeRow #selfTestBtn.wn-retired { display: none !important; }
+
+/* ---- 6. DARCL robot ALIVE again (js/darcl-robot.js + css/v523.css). It stood still on most PCs: the slow-PC "lite" mode (js/v52-light.js - set on nearly every school PC)
+        and Windows "Show animations = off" (prefers-reduced-motion) paused EVERY animation. Now the whole-robot moves are GPU transforms of its own layer (.dr-body / the
+        robot box) - the compositor runs them without the CPU or a repaint, so they keep running in lite mode too:
+        idle = bob + gentle sway (look around), DARCL On = eyes blink + arm wave, reading = walks to and fro (transform, no longer the "left" property = no layout per frame).
+        Still paused while a page is being prepared (wn-quiet-wait) and by the browser when the tab is hidden. Antenna pulse / leg swing stay paused in lite mode (they repaint). */
+.darcl-bot { animation: none; will-change: transform; }
+.darcl-bot .dr-body { display: block; width: 64px; height: 84px; transform-origin: 50% 100%; will-change: transform; animation: drAlive 5.5s ease-in-out infinite; }
+.darcl-bot.off .dr-body { animation-duration: 8s; }
+.darcl-bot.walking { animation: drWalkX 14s linear infinite; }
+.darcl-bot.walking .dr-body { animation: drBob .5s ease-in-out infinite; }
+@keyframes drAlive { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-5px) rotate(-4deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-5px) rotate(4deg); } }
+@keyframes drWalkX { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(calc(100vw - 280px)); } }
+/* lite mode: the GPU moves and the blink keep running (the old V5.2.3 rule paused them) */
+html.wn-lite .darcl-bot, html.wn-lite .darcl-bot .dr-body, html.wn-lite .darcl-bot.on .dr-eye, html.wn-lite .darcl-bot.on .dr-arm-r { animation-play-state: running !important; }
+html body.wn-quiet-wait .darcl-bot, html body.wn-quiet-wait .darcl-bot .dr-body, html body.wn-quiet-wait .darcl-bot .dr-eye, html body.wn-quiet-wait .darcl-bot .dr-arm-r { animation-play-state: paused !important; }
+/* Windows "animation effects" off: a calm, slower version instead of a frozen robot */
+@media (prefers-reduced-motion: reduce) {
+  html .darcl-bot .dr-body { animation: drAlive 9s ease-in-out infinite !important; }
+  html .darcl-bot.walking { animation: drWalkX 22s linear infinite !important; }
+  html .darcl-bot.walking .dr-body { animation: drBob 1s ease-in-out infinite !important; }
+  html .darcl-bot.on .dr-eye { animation: drBlink 5s infinite !important; }
+}
+
+/* ---- 7. tiny gold "HD" corner on a language chip when this PC's Edge has a Microsoft Natural (HD) voice for it (js/v53-hd.js) ---- */
+.lp-chip[data-hd="1"] { position: relative; }
+.lp-chip[data-hd="1"]:after { content: "HD"; position: absolute; right: 3px; top: 1px; padding: 0 3px; border-radius: 4px; font: 800 8px/11px "Segoe UI", Arial, sans-serif; letter-spacing: .5px;
+  color: #3a2700; background: linear-gradient(#fff3a0, #e6b830 60%, #a87800); box-shadow: 0 1px 2px rgba(0,0,0,.5), inset 0 1px 0 #fff; pointer-events: none; }

@@ -1,0 +1,99 @@
+<!DOCTYPE html><html lang="en"><head>
+    <link rel="icon" type="image/png" href="/brand/webnine-favicon.png?v=5.0.1"/><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"/><title>LittleKirana - Jungle Temple Quest</title><style>html,body{margin:0;height:100%;background:#0b3a68;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Georgia,serif}canvas{display:block}#overlay{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,40,85,.8);color:#ffd700;text-align:center;padding:20px;cursor:pointer}#ovTitle{font-size:clamp(24px,5vw,44px);font-weight:bold;text-shadow:2px 2px 0 #8a6508,4px 4px 10px #0a2f55}#ovText{margin-top:14px;color:#e6f2ff;max-width:640px;line-height:1.55}.tc{position:fixed;bottom:76px;display:flex;gap:10px;z-index:5}.tc.l{left:14px}.tc.r{right:14px}.tb{width:70px;height:70px;border-radius:50%;border:3px solid #ffd700;background:rgba(12,62,112,.7);color:#ffd700;font:bold 14px Georgia,serif;display:flex;align-items:center;justify-content:center}@media (hover:hover) and (pointer:fine){.tc{display:none}}</style><link rel="stylesheet" href="../brand/brand.css?v=4.4.4.4.2"/></head><body><script src="../brand/brand.js?v=4.4.4.4.2" data-wn-game></script><!-- V4.4.4.4.2: WebNine logo + footer -->
+<!-- V4.4.4.4.2 - an original adventure with LittleKirana (the project's own sun-ray character): a new temple maze every level, lit only by his glow. Drawn by code, sounds by the browser (shared mute button). ES5 for old Edge. -->
+<canvas id="c"></canvas><div id="overlay"><div id="ovTitle"></div><div id="ovText"></div></div>
+<div class="tc l"><div class="tb" data-act="left">&#9664;</div><div class="tb" data-act="right">&#9654;</div></div><div class="tc r"><div class="tb" data-act="up">&#9650;</div><div class="tb" data-act="down">&#9660;</div></div>
+<script src="common.js"></script>
+<script>
+(function () {
+  'use strict';
+  var R = GK.rand, C = GK.clamp, CELL = 64;
+  var cols, rows, ox, oy, walls, P, keys, door, snakes, parts, lives, level, got, inv, moveCd;
+  function idx(c, r) { return r * cols + c; }
+  function maze() {
+    cols = Math.max(5, Math.min(15, Math.floor((GK.w - 40) / CELL))); rows = Math.max(4, Math.min(9, Math.floor((GK.h - 120) / CELL)));
+    ox = Math.floor((GK.w - cols * CELL) / 2); oy = Math.floor((GK.h - rows * CELL) / 2) + 20;
+    walls = []; for (var i = 0; i < cols * rows; i++) walls.push({ n: true, e: true, s: true, w: true });
+    var seen = {}, stack = [[0, 0]]; seen[0] = true;
+    while (stack.length) {
+      var cur = stack[stack.length - 1], c = cur[0], r = cur[1], opts = [];
+      if (r > 0 && !seen[idx(c, r - 1)]) opts.push([c, r - 1, 'n', 's']); if (c < cols - 1 && !seen[idx(c + 1, r)]) opts.push([c + 1, r, 'e', 'w']);
+      if (r < rows - 1 && !seen[idx(c, r + 1)]) opts.push([c, r + 1, 's', 'n']); if (c > 0 && !seen[idx(c - 1, r)]) opts.push([c - 1, r, 'w', 'e']);
+      if (!opts.length) { stack.pop(); continue; }
+      var o = opts[Math.floor(R(0, opts.length))]; walls[idx(c, r)][o[2]] = false; walls[idx(o[0], o[1])][o[3]] = false; seen[idx(o[0], o[1])] = true; stack.push([o[0], o[1]]);
+    }
+    for (var k = 0; k < Math.floor(cols * rows / 8); k++) { var cc = Math.floor(R(1, cols - 1)), rr = Math.floor(R(1, rows - 1)); walls[idx(cc, rr)].e = false; walls[idx(cc + 1, rr)].w = false; }   // a few loops: more than one way round a snake
+    var dist = far(0, 0), best = 0, order = [];
+    for (var j = 0; j < dist.length; j++) { order.push(j); if (dist[j] > dist[best]) best = j; }
+    door = { c: best % cols, r: Math.floor(best / cols) };
+    order.sort(function (a, b) { return dist[b] - dist[a]; });
+    keys = []; var pick = order.filter(function (x) { return x !== best && dist[x] > 2; });
+    for (var q = 0; q < 3 && pick.length; q++) { var n = pick.splice(Math.floor(R(0, Math.min(pick.length, 8 + q * 4))), 1)[0]; keys.push({ c: n % cols, r: Math.floor(n / cols), got: false }); }
+    snakes = []; for (var s = 0; s < Math.min(1 + level, 6); s++) { var sc = Math.floor(R(2, cols)), sr = Math.floor(R(1, rows)); snakes.push({ c: Math.min(cols - 1, sc), r: sr, x: 0, y: 0, tc: Math.min(cols - 1, sc), tr: sr, t: 0, ph: R(0, 6) }); }
+    snakes.forEach(function (sn) { sn.x = sn.c; sn.y = sn.r; });
+    P = { c: 0, r: 0, x: 0, y: 0, face: 1 }; got = 0;
+  }
+  function far(c0, r0) { var d = [], q = [[c0, r0]], i; for (i = 0; i < cols * rows; i++) d.push(-1); d[idx(c0, r0)] = 0;
+    while (q.length) { var p = q.shift(), c = p[0], r = p[1], w = walls[idx(c, r)], nb = [];
+      if (!w.n) nb.push([c, r - 1]); if (!w.e) nb.push([c + 1, r]); if (!w.s) nb.push([c, r + 1]); if (!w.w) nb.push([c - 1, r]);
+      nb.forEach(function (n) { var k = idx(n[0], n[1]); if (d[k] < 0) { d[k] = d[idx(c, r)] + 1; q.push(n); } }); } return d; }
+  function open(c, r, dir) { var w = walls[idx(c, r)]; return !w[dir]; }
+  function reset() { level = 1; lives = 3; parts = []; inv = 0; moveCd = 0; maze(); }
+  function burst(x, y, col, n) { for (var i = 0; i < n; i++) { var a = R(0, 6.283), v = R(40, 200); parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.8, max: 0.8, col: col, r: R(2, 4) }); } }
+  function update(dt) {
+    moveCd -= dt; if (inv > 0) inv -= dt;
+    var dir = GK.keys.up ? 'n' : GK.keys.down ? 's' : GK.keys.left ? 'w' : GK.keys.right ? 'e' : null;
+    if (!dir && GK.ptr.down) { var px = ox + (P.x + 0.5) * CELL, py = oy + (P.y + 0.5) * CELL, dx = GK.ptr.x - px, dy = GK.ptr.y - py;
+      if (Math.abs(dx) > 20 || Math.abs(dy) > 20) dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : (dy > 0 ? 's' : 'n'); }
+    if (dir && moveCd <= 0 && Math.abs(P.x - P.c) < 0.05 && Math.abs(P.y - P.r) < 0.05 && open(P.c, P.r, dir)) {
+      P.c += dir === 'e' ? 1 : dir === 'w' ? -1 : 0; P.r += dir === 's' ? 1 : dir === 'n' ? -1 : 0; if (dir === 'e') P.face = 1; if (dir === 'w') P.face = -1; moveCd = 0.12; GK.beep(220, 0.03, 'triangle', 0.015);
+    }
+    P.x += (P.c - P.x) * Math.min(1, dt * 14); P.y += (P.r - P.y) * Math.min(1, dt * 14);
+    keys.forEach(function (k) { if (!k.got && k.c === P.c && k.r === P.r) { k.got = true; got++; GK.score += 100; burst(ox + (k.c + 0.5) * CELL, oy + (k.r + 0.5) * CELL, '#ffd700', 24); GK.beep(988, 0.15, 'sine', 0.05); GK.beep(1318, 0.25, 'sine', 0.04); } });
+    if (P.c === door.c && P.r === door.r && got === keys.length) { GK.score += 300 + lives * 50; level++; burst(ox + (door.c + 0.5) * CELL, oy + (door.r + 0.5) * CELL, '#9fffb0', 40); [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { GK.beep(f, 0.25, 'triangle', 0.05); }, i * 120); }); maze(); return; }
+    snakes.forEach(function (s) {
+      s.t -= dt; s.ph += dt * 6;
+      if (s.t <= 0) { var ds = ['n', 'e', 's', 'w'].filter(function (d) { return open(s.c, s.r, d); }); var d = ds[Math.floor(R(0, ds.length))];
+        s.c += d === 'e' ? 1 : d === 'w' ? -1 : 0; s.r += d === 's' ? 1 : d === 'n' ? -1 : 0; s.t = Math.max(0.35, 0.8 - level * 0.06); }
+      s.x += (s.c - s.x) * Math.min(1, dt * 6); s.y += (s.r - s.y) * Math.min(1, dt * 6);
+      if (inv <= 0 && Math.abs(s.x - P.x) < 0.55 && Math.abs(s.y - P.y) < 0.55) { lives--; inv = 1.6; GK.beep(140, 0.35, 'square', 0.05); burst(ox + (P.x + 0.5) * CELL, oy + (P.y + 0.5) * CELL, '#ff8a5c', 20); if (lives <= 0) GK.gameOver('The temple snakes won - level ' + level); }
+    });
+    for (var i = parts.length - 1; i >= 0; i--) { var p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.96; }
+  }
+  function draw(ctx, w, h) {
+    if (!walls) return;
+    var t = GK.time, bg = ctx.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#1e5a3a'); bg.addColorStop(1, '#0f3a2a'); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#6b5a3a'; ctx.fillRect(ox - 6, oy - 6, cols * CELL + 12, rows * CELL + 12);
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { ctx.fillStyle = (c + r) % 2 ? '#a88a5a' : '#b39466'; ctx.fillRect(ox + c * CELL, oy + r * CELL, CELL, CELL); }
+    ctx.strokeStyle = '#4a6a2a'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    for (var r2 = 0; r2 < rows; r2++) for (var c2 = 0; c2 < cols; c2++) { var wl = walls[idx(c2, r2)], x = ox + c2 * CELL, y = oy + r2 * CELL; ctx.beginPath();
+      if (wl.n) { ctx.moveTo(x, y); ctx.lineTo(x + CELL, y); } if (wl.w) { ctx.moveTo(x, y); ctx.lineTo(x, y + CELL); }
+      if (r2 === rows - 1 && wl.s) { ctx.moveTo(x, y + CELL); ctx.lineTo(x + CELL, y + CELL); } if (c2 === cols - 1 && wl.e) { ctx.moveTo(x + CELL, y); ctx.lineTo(x + CELL, y + CELL); } ctx.stroke(); }
+    ctx.strokeStyle = '#7fbf4a'; ctx.lineWidth = 3; for (var v = 0; v < cols * rows; v += 3) { var vc = v % cols, vr = Math.floor(v / cols); if (walls[v].n) { ctx.beginPath(); ctx.arc(ox + vc * CELL + 20, oy + vr * CELL, 6, 0, 3.14); ctx.stroke(); } }
+    var dx = ox + door.c * CELL, dy = oy + door.r * CELL, ready = got === keys.length;
+    ctx.fillStyle = ready ? '#ffd700' : '#7a6a8a'; GK.rr(ctx, dx + 12, dy + 8, CELL - 24, CELL - 14, 10); ctx.fill(); ctx.fillStyle = ready ? '#fff3b0' : '#4a3a5a'; GK.rr(ctx, dx + 20, dy + 16, CELL - 40, CELL - 24, 8); ctx.fill();
+    keys.forEach(function (k) { if (k.got) return; var kx = ox + (k.c + 0.5) * CELL, ky = oy + (k.r + 0.5) * CELL + Math.sin(t * 3 + k.c) * 3;
+      ctx.fillStyle = '#ffd700'; ctx.beginPath(); ctx.arc(kx - 8, ky, 8, 0, 6.283); ctx.fill(); ctx.fillStyle = '#b38a00'; ctx.beginPath(); ctx.arc(kx - 8, ky, 3.5, 0, 6.283); ctx.fill(); ctx.fillStyle = '#ffd700'; ctx.fillRect(kx - 2, ky - 2, 16, 4); ctx.fillRect(kx + 8, ky, 3, 7); ctx.fillRect(kx + 13, ky, 3, 5); });
+    snakes.forEach(function (s) { var sx = ox + (s.x + 0.5) * CELL, sy = oy + (s.y + 0.5) * CELL; ctx.strokeStyle = '#6fd36f'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath();
+      for (var i = 0; i < 6; i++) ctx.lineTo(sx - 18 + i * 7, sy + Math.sin(s.ph + i) * 6); ctx.stroke(); ctx.fillStyle = '#4fb34f'; ctx.beginPath(); ctx.arc(sx + 18, sy + Math.sin(s.ph + 6) * 6, 7, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.arc(sx + 20, sy - 2 + Math.sin(s.ph + 6) * 6, 2, 0, 6.283); ctx.fill(); });
+    var px = ox + (P.x + 0.5) * CELL, py = oy + (P.y + 0.5) * CELL, light = CELL * (2.4 + Math.sin(t * 3) * 0.08);
+    ctx.save(); ctx.fillStyle = 'rgba(15,45,30,.86)'; ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(px, py, light, 0, 6.283, true); ctx.fill();
+    var lg = ctx.createRadialGradient(px, py, light * 0.4, px, py, light); lg.addColorStop(0, 'rgba(15,45,30,0)'); lg.addColorStop(1, 'rgba(15,45,30,.86)'); ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(px, py, light, 0, 6.283); ctx.fill(); ctx.restore();
+    var dg = ctx.createRadialGradient(dx + CELL / 2, dy + CELL / 2, 2, dx + CELL / 2, dy + CELL / 2, CELL); dg.addColorStop(0, ready ? 'rgba(255,230,120,.55)' : 'rgba(200,170,255,.3)'); dg.addColorStop(1, 'rgba(255,230,120,0)'); ctx.fillStyle = dg; ctx.fillRect(dx - CELL / 2, dy - CELL / 2, CELL * 2, CELL * 2);
+    if (!(inv > 0 && Math.floor(t * 14) % 2)) {                                          // LittleKirana (top view): a little sun-ray child
+      ctx.save(); ctx.translate(px, py); var au = ctx.createRadialGradient(0, 0, 4, 0, 0, 34); au.addColorStop(0, 'rgba(255,230,120,.6)'); au.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = au; ctx.fillRect(-34, -34, 68, 68);
+      ctx.rotate(t * 0.8); ctx.fillStyle = '#ffd23f'; for (var i2 = 0; i2 < 10; i2++) { ctx.rotate(Math.PI / 5); ctx.beginPath(); ctx.moveTo(-4, -14); ctx.lineTo(0, -22); ctx.lineTo(4, -14); ctx.fill(); }
+      ctx.rotate(-t * 0.8); var fg = ctx.createRadialGradient(-3, -3, 2, 0, 0, 14); fg.addColorStop(0, '#fff2b0'); fg.addColorStop(1, '#ffc23a'); ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(0, 0, 14, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#5a2e0e'; ctx.beginPath(); ctx.arc(4 * P.face, -3, 2.3, 0, 6.283); ctx.arc(-3 * P.face + P.face, -3, 2.3, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#a2481a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 2, 5, 0.3, 2.8); ctx.stroke(); ctx.restore(); }
+    parts.forEach(function (p) { ctx.globalAlpha = C(p.life / p.max, 0, 1); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); }); ctx.globalAlpha = 1;
+    ctx.font = 'bold 16px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd700';
+    ctx.fillText(got < keys.length ? 'Keys ' + got + ' / ' + keys.length + ' - LittleKirana\'s glow lights the way' : 'All keys found - go to the glowing temple door!', w / 2, oy - 18);
+  }
+  GK.start({ id: 'jungle-temple-quest', title: 'LittleKirana - Jungle Temple Quest', sound: true,
+    tip: 'LittleKirana explores a dark jungle temple - only his sun-glow lights the way. Arrows / WASD (or hold the screen in a direction) to move. Find the 3 golden keys, avoid the snakes, then open the temple door!',
+    reset: reset, update: update, draw: draw, hud: function () { return 'Level ' + level + '   Lives ' + lives; } });
+})();
+
+</script>
+</body></html>

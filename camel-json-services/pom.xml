@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <!-- V5.0.1 - CAMEL JSON SERVICES: the separate set of Apache Camel microservices used ONLY by the buttons
+         "Translate JSON & speak" and "Translate all pages in background". Nothing else in the application calls them.
+           camel-json-gateway     8098  the buttons' entry: one job per press, page on screen first, collects the answers
+           camel-json-translator  8099  translates pages through the language hub (8097) when the hub has an engine
+           camel-json-cache       8101  translated pages kept in memory (shared by both buttons, cleared when it stops)
+           camel-json-lane        8102  V5.0.2 long-job lane: schedules BIG-PDF background jobs for the main application (one at a time, retried, handed back)
+           camel-json-doccache    8103  V5.0.2 document page cache: analysed pages on the local disk, deleted when it stops
+           camel-json-warmup      8104  V5.0.2 model warm-up scheduler: when the page may load one more language model that is already on this PC
+           camel-json-common            shared code (keys, JSON) - a library, not a service
+         Build: mvn -f camel-json-services/pom.xml -DskipTests clean package   (Build_all.bat does it) -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.3.5</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.org.cameljson</groupId>
+    <artifactId>camel-json-services</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+    <name>Camel JSON services (Translate JSON and speak / Translate all pages in background)</name>
+
+    <properties>
+        <java.version>21</java.version>
+        <!-- Camel 4.8 LTS is built for Spring Boot 3.3.x - the same Spring Boot as the main application -->
+        <camel.version>4.8.1</camel.version>
+    </properties>
+
+    <modules>
+        <module>camel-json-common</module>
+        <module>camel-json-cache</module>
+        <module>camel-json-translator</module>
+        <module>camel-json-gateway</module>
+        <!-- V5.0.2: three NEW separate services (each its own app, port and endpoint) - the existing four are unchanged -->
+        <module>camel-json-lane</module>
+        <module>camel-json-doccache</module>
+        <module>camel-json-warmup</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.apache.camel.springboot</groupId>
+                <artifactId>camel-spring-boot-bom</artifactId>
+                <version>${camel.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.org.cameljson</groupId>
+                <artifactId>camel-json-common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

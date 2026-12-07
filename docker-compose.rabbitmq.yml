@@ -1,0 +1,21 @@
+# RabbitMQ for the background jobs (optional). Start: StartRabbitMQ.bat  |  Stop: StopRabbitMQ.bat
+# Management page: http://localhost:15672  (user guest / password guest - change both for anything but this PC)
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: pdf-voice-rabbitmq
+    ports:
+      - "5672:5672"      # AMQP (the application)
+      - "15672:15672"    # management page
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq      # queued jobs survive a restart of the container
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+volumes:
+  rabbitmq-data:

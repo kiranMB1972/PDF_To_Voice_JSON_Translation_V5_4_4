@@ -1,0 +1,50 @@
+# Render Blueprint: "New +" > "Blueprint" > pick the GitHub repository. Render reads this file and creates the services.
+# Secrets are NEVER written here: the lines with "sync: false" are asked for in the Render dashboard when the Blueprint is created.
+services:
+  - type: web
+    name: pdf-json-voice-translator
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free                      # free instances sleep after ~15 minutes without visitors and need about a minute to wake up
+    healthCheckPath: /api/v1/voice/health
+    autoDeploy: true                # every "git push" to the connected branch deploys again
+    envVars:
+      - key: APP_AUTO_OPEN_BROWSER
+        value: "false"
+      - key: JOBS_RABBITMQ_ENABLED
+        value: "false"
+      - key: SPRING_DATASOURCE_PASSWORD   # the Aiven MySQL password
+        sync: false
+      - key: SCHOOL_SEED_USERS            # logins created on first start: username|ROLE|Full name|class|password ; next ...
+        sync: false
+      - key: GAMES_SERVICE_URL            # the public URL of the games service below (https://....onrender.com) - optional
+        sync: false
+      - key: LANG_SERVICE_URL             # https://<language-service>.onrender.com/api/v1/lang  (dictionary + picture reading) - optional
+        sync: false
+
+  - type: web
+    name: pdf-json-voice-language
+    runtime: docker
+    dockerfilePath: ./language-service/Dockerfile
+    dockerContext: ./language-service
+    plan: starter                   # 10 dictionaries + Tesseract need more than the 512 MB of the free plan
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: LANG_RABBIT_ENABLED
+        value: "false"              # a single instance on Render: direct HTTP calls, no broker needed
+      - key: LANG_AI_ENABLED
+        value: "false"              # Spring AI needs an Ollama / model endpoint (OLLAMA_BASE_URL); leave off unless you run one
+
+  - type: web
+    name: pdf-json-voice-games
+    runtime: docker
+    dockerfilePath: ./games-service/Dockerfile
+    dockerContext: ./games-service
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: GAMES_ALLOWED_ORIGINS        # the public URL of the main application above (https://....onrender.com)
+        sync: false

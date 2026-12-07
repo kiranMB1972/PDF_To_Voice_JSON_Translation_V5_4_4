@@ -1,0 +1,38 @@
+/* V5.2.3 - the animated DARCL robot, back on the main screen (rules taken from the V5.2 line, css/v52.css). CSS animation only; paused by the browser when the tab is hidden. */
+.darcl-bot { position: fixed; left: 14px; bottom: 74px; width: 64px; height: 80px; z-index: 60; cursor: pointer; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); animation: drBob 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.darcl-bot svg { display: block; overflow: visible; }
+.darcl-bot .dr-eye { transform-box: fill-box; transform-origin: center; animation: drBlink 4.5s infinite; }
+.darcl-bot .dr-ant { animation: drPulse 1.4s ease-in-out infinite; }
+.darcl-bot .dr-arm-r { transform-box: fill-box; transform-origin: 20% 10%; }
+.darcl-bot.on .dr-arm-r { animation: drWave 6s ease-in-out infinite; }
+.darcl-bot.off { filter: grayscale(.9) drop-shadow(0 6px 8px rgba(0,0,0,.35)); animation-duration: 5s; }
+.darcl-bot.off .dr-eye { animation: none; transform: scaleY(.12); fill: #9aa7b8; }
+.darcl-bot.off .dr-ant { animation: none; fill: #7a8696; }
+.darcl-bot.walking { animation: drWalk 14s linear infinite, drBob .5s ease-in-out infinite; }
+.darcl-bot.walking .dr-leg-l { transform-box: fill-box; transform-origin: 50% 0; animation: drLeg .5s ease-in-out infinite; }
+.darcl-bot.walking .dr-leg-r { transform-box: fill-box; transform-origin: 50% 0; animation: drLeg .5s ease-in-out infinite reverse; }
+.darcl-bot.walking .dr-arm-l { transform-box: fill-box; transform-origin: 80% 10%; animation: drSwing .5s ease-in-out infinite; }
+.darcl-bubble { position: absolute; left: 70px; bottom: 56px; min-width: 150px; max-width: 220px; padding: 7px 10px; border-radius: 12px; background: #fff3a8; color: #3b2500; border: 2px solid #8a5a00; font: 600 .78rem/1.3 "Segoe UI", sans-serif; opacity: 0; transform: translateY(6px) scale(.95); pointer-events: none; transition: opacity .25s, transform .25s; }
+.darcl-bubble.show { opacity: 1; transform: none; }
+@keyframes drBob { 50% { transform: translateY(-5px); } }
+@keyframes drBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes drPulse { 50% { fill: #fff; r: 5; } }
+@keyframes drWave { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(-60deg); } 80% { transform: rotate(-20deg); } 85% { transform: rotate(-60deg); } 90% { transform: rotate(-20deg); } }
+@keyframes drWalk { 0% { left: 14px; } 50% { left: calc(100vw - 260px); } 100% { left: 14px; } }
+@keyframes drLeg { 50% { transform: rotate(22deg); } 0%, 100% { transform: rotate(-22deg); } }
+@keyframes drSwing { 50% { transform: rotate(25deg); } 0%, 100% { transform: rotate(-25deg); } }
+@media (prefers-reduced-motion: reduce) { .darcl-bot, .darcl-bot * { animation: none !important; } h1.v52-flash { animation: none !important; } }
+
+/* V5.2.3 depth: a slightly bigger, crisp (vector) robot with a soft 3D tilt on hover (one compositor transform - no repaint loop) */
+.darcl-bot { width: 64px; height: 84px; perspective: 300px; }
+.darcl-bot svg { transition: transform .35s ease; transform-origin: 50% 90%; }
+.darcl-bot:hover svg { transform: rotateY(-18deg) rotateX(6deg) scale(1.06); }
+.darcl-bot.off .dr-eye { fill: #9aa7b8; }
+/* never costs the reader anything: no animation on a slow PC (class set by v52-light.js), while the page is being prepared, or when the tab is hidden (the browser pauses it) */
+html.wn-lite .darcl-bot, html.wn-lite .darcl-bot *, body.wn-quiet-wait .darcl-bot, body.wn-quiet-wait .darcl-bot * { animation-play-state: paused !important; }
+
+/* V5.2.3: retired control stays in the page only so that no script breaks */
+.wn-retired { display: none !important; }
+
+/* V5.2.3: the "N languages ready" chip only repeated what the ticks already show (it stays a real button, "Get all N ready", whenever a model is still to download) */
+#lpAllBtn.lp-all:disabled { display: none; }

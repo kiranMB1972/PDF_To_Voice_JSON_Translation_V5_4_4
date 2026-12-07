@@ -1,0 +1,2 @@
+org.springframework.boot.env.EnvironmentPostProcessor=com.org.pdfplatform.config.WindowsEnvFallback,\
+  com.org.pdfplatform.dbsecret.DbSecretLocator

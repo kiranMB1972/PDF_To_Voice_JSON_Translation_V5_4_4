@@ -1,0 +1,459 @@
+<!DOCTYPE html><html lang="en"><head>
+    <link rel="icon" type="image/png" href="/brand/webnine-favicon.png?v=5.0.1"/><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"/><title>LittleKirana &amp; Karmalina - Sunset Coast Quest</title><style>html,body{margin:0;height:100%;background:#0b3a68;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Georgia,serif}canvas{display:block}#overlay{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,50,95,.78);color:#ffd700;text-align:center;padding:20px;cursor:pointer}#ovTitle{font-size:clamp(24px,5vw,44px);font-weight:bold;text-shadow:2px 2px 0 #8a6508,4px 4px 10px #0a2f55}#ovText{margin-top:14px;color:#e6f2ff;max-width:640px;line-height:1.55}.tc{position:fixed;bottom:76px;display:flex;gap:10px;z-index:5}.tc.l{left:14px}.tc.r{right:14px}.tb{width:70px;height:70px;border-radius:50%;border:3px solid #ffd700;background:rgba(12,62,112,.7);color:#ffd700;font:bold 14px Georgia,serif;display:flex;align-items:center;justify-content:center}@media (hover:hover) and (pointer:fine){.tc{display:none}}#muteBtn{position:fixed;top:42px;right:78px;z-index:6;width:46px;height:46px;border-radius:50%;border:3px solid #ffd700;background:rgba(12,62,112,.85);color:#ffd700;font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}#muteBtn.off{background:rgba(90,60,120,.85);color:#cfc0ff}</style><link rel="stylesheet" href="../brand/brand.css?v=4.4.4.4.2"/></head><body><script src="../brand/brand.js?v=4.4.4.4.2" data-wn-game></script><!-- V4.4.4.5: WebNine logo + footer -->
+<!-- V4.4.4.5 - an ORIGINAL adventure: LittleKirana (a little sun-ray child - "Kiran" = ray of light) and Karmalina (a sea-shell girl) save the South Canara coast at sunset.
+     Everything is drawn by code (no picture files, nothing from the internet); music and sounds are made by the browser. Written in ES5 so old Edge runs it; the effects scale down by themselves on a slow PC. -->
+<button id="muteBtn" type="button" title="Sound on / off (M)" aria-label="Sound on or off">&#128266;</button><!-- V4.4.4.4.2: mute button -->
+<canvas id="c"></canvas><div id="overlay"><div id="ovTitle"></div><div id="ovText"></div></div>
+<div class="tc l"><div class="tb" data-act="left">&#9664;</div><div class="tb" data-act="right">&#9654;</div></div><div class="tc r"><div class="tb" data-act="k1">SWAP</div><div class="tb" data-act="act">POWER</div><div class="tb" data-act="up">JUMP</div></div>
+<script src="common.js"></script>
+<script>
+(function () {
+  'use strict';
+  var R = GK.rand, C = GK.clamp;
+  var VH = 600;                                   // the world is drawn 600 units high and scaled to the screen (crisp on HD screens)
+  var GROUND = 470, WATER_Y = 492;
+  var G = 1550, RUN = 270, JUMP = 640, JUMP2 = 560;
+  var W, P, cam, parts, shots, waves, hint, hintT, seenHints, lvl, quality, frameAvg, flash, shake, music, won, wonT, pearls, killed;
+
+  /* ------------------------------------------------------------------ sound: made by the browser (no files). M = sound on/off */
+  var AU = { ctx: null, on: true, beat: 0, t: 0, step: 0 };
+  function audio() {
+    if (AU.ctx || !AU.on) return AU.ctx;
+    try { var A = window.AudioContext || window.webkitAudioContext; if (A) AU.ctx = new A(); } catch (e) { AU.ctx = null; }
+    return AU.ctx;
+  }
+  function tone(f, d, type, vol, slide) {
+    var a = AU.on && audio(); if (!a) return;
+    try {
+      var o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+      o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f * slide), t + d);
+      g.gain.setValueAtTime(vol || 0.08, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d);
+      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.02);
+    } catch (e) { /* sound is a bonus */ }
+  }
+  var SFX = { jump: function () { tone(520, 0.16, 'square', 0.05, 1.6); }, pearl: function () { tone(1046, 0.09, 'sine', 0.07); tone(1568, 0.14, 'sine', 0.05); },
+    beam: function () { tone(880, 0.2, 'sawtooth', 0.04, 0.5); }, hurt: function () { tone(180, 0.3, 'square', 0.07, 0.5); },
+    shield: function () { tone(330, 0.35, 'sine', 0.06, 2); }, splash: function () { tone(240, 0.25, 'triangle', 0.06, 0.4); }, boss: function () { tone(90, 0.5, 'sawtooth', 0.07, 0.6); },
+    win: function () { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { tone(f, 0.3, 'triangle', 0.08); }, i * 140); }); } };
+  var MELODY = [392, 440, 523, 587, 523, 440, 392, 330, 392, 440, 523, 659, 587, 523, 440, 523];    // a calm coastal tune (pentatonic)
+  function musicTick(dt) {
+    if (!AU.on || !AU.ctx) return;
+    AU.t += dt; if (AU.t < 0.3) return; AU.t = 0;
+    var n = MELODY[AU.step % MELODY.length]; tone(n, 0.28, 'triangle', 0.025);
+    if (AU.step % 2 === 0) tone(n / 4, 0.5, 'sine', 0.035);
+    AU.step++;
+  }
+  function wake() { if (AU.on && audio() && AU.ctx.resume) { try { AU.ctx.resume(); } catch (e) { /* ignore */ } } }
+  window.addEventListener('keydown', wake); window.addEventListener('pointerdown', wake);
+  function toggleSound() {
+    AU.on = !AU.on;
+    try { if (!AU.on && AU.ctx && AU.ctx.suspend) AU.ctx.suspend(); if (AU.on && audio() && AU.ctx.resume) AU.ctx.resume(); } catch (e) { /* ignore */ }
+    var b = document.getElementById('muteBtn'); if (b) { b.innerHTML = AU.on ? '&#128266;' : '&#128263;'; b.className = AU.on ? '' : 'off'; }
+    toast(AU.on ? 'Sound on' : 'Sound off', 1.5);
+  }
+  window.addEventListener('keydown', function (e) { if (e.code === 'KeyM') toggleSound(); });
+  (function () {                                                       // V4.4.4.4.2: the mute button (mouse and touch); it never starts or stops the game
+    var b = document.getElementById('muteBtn'); if (!b) return;
+    var stop = function (e) { if (e.stopPropagation) e.stopPropagation(); };
+    b.addEventListener('pointerdown', stop); b.addEventListener('click', function (e) { stop(e); toggleSound(); });
+  })();
+
+  /* ------------------------------------------------------------------ the level: three zones (beach, palm grove, lighthouse cliff) and the Storm Crab */
+  function build() {
+    var L = { solids: [], water: [], pearls: [], gems: [], crabs: [], jelly: [], urchins: [], gates: [], flags: [], palms: [], hills: [], len: 0, arena: 0 };
+    var x = 0;
+    function ground(w, y) { L.solids.push({ x: x, y: y || GROUND, w: w, h: VH - (y || GROUND) + 40, kind: 'ground' }); x += w; }
+    function pool(w) { L.water.push({ x: x, w: w }); if (w > 230) L.jelly.push({ x: x + w / 2, y: WATER_Y + 50, base: WATER_Y + 50, ph: R(0, 6) }); x += w; }
+    ground(700);
+    L.flags.push({ x: 120, on: true });
+    for (var z = 0; z < 3; z++) {
+      for (var k = 0; k < 6; k++) {
+        var r = Math.random();
+        if (r < 0.34) pool(k % 3 === 2 ? R(280, 330) : R(110, 150));                       // narrow pools: jump; wide pools: Karmalina swims or glides
+        else if (r < 0.5 && z > 0) {                                                         // a ledge with pearls
+          ground(R(160, 220)); var lx = x - 120; L.solids.push({ x: lx - 60, y: GROUND - R(110, 150), w: 170, h: 26, kind: 'ledge' });
+          for (var q = 0; q < 4; q++) L.pearls.push({ x: lx - 30 + q * 34, y: GROUND - 175, got: false });
+        }
+        var gw = R(380, 560); var gx = x; ground(gw);
+        for (var p2 = 0; p2 < 3; p2++) L.pearls.push({ x: gx + 80 + p2 * 46, y: GROUND - 60 - Math.sin(p2) * 30, got: false });
+        if (Math.random() < 0.55 + z * 0.15) L.crabs.push({ x: gx + gw * 0.6, y: GROUND - 30, x0: gx + 40, x1: gx + gw - 40, v: 60 + z * 25, alive: true, ph: 0 });
+        if (Math.random() < 0.35 + z * 0.1) L.urchins.push({ x: gx + gw * 0.3, y: GROUND - 18 });
+        if (z === 1 && k === 3) L.gates.push({ x: gx + gw - 60, open: false, lit: 0 });       // a gloom gate: only LittleKirana's sunbeam lights its lantern
+        if (k % 4 === 3) L.flags.push({ x: gx + 40, on: false });
+      }
+      L.gems.push({ x: x - 200, y: GROUND - 200, got: false });
+    }
+    if (!L.gates.length) L.gates.push({ x: x - 300, open: false, lit: 0 });
+    ground(80); L.flags.push({ x: x - 40, on: false });
+    L.arena = x; ground(1000); L.len = x;
+    L.boss = { x: L.arena + 760, y: GROUND - 62, hp: 14, max: 14, t: 1.5, hit: 0, dead: false, ph: 0, awake: false };
+    for (var i = 0; i < L.len / 260; i++) L.palms.push({ x: i * 260 + R(-60, 60), h: R(120, 190), lean: R(-0.3, 0.3), s: R(0.8, 1.2) });
+    for (var j = 0; j <= 60; j++) L.hills.push(150 + Math.sin(j * 0.7) * 40 + Math.sin(j * 1.9) * 22 + R(-10, 10));
+    return L;
+  }
+
+  /* ------------------------------------------------------------------ start / reset */
+  function reset() {
+    lvl = build(); W = { hearts: 3, hero: 'kirana', spawn: 120 };
+    P = { x: 120, y: GROUND - 60, vx: 0, vy: 0, w: 32, h: 52, face: 1, ground: false, jumps: 0, inv: 0, cd: 0, shield: 0, scd: 0, swim: false, glide: false, run: 0, squash: 1 };
+    cam = { x: 0, y: 0 }; parts = []; shots = []; waves = []; seenHints = {}; hint = ''; hintT = 0; flash = 0; shake = 0; won = false; wonT = 0; pearls = 0; killed = 0;
+    if (quality == null) { quality = 3; frameAvg = 16; }
+    toast('LittleKirana shoots sunbeams and double-jumps.  Karmalina swims, glides and makes a bubble shield.  1 / SWAP = change hero', 6);
+  }
+
+  function toast(t, s) { hint = t; hintT = s || 3.2; }
+  function once(id, t) { if (!seenHints[id]) { seenHints[id] = 1; toast(t, 4.5); } }
+
+  function burst(x, y, n, col, sp, life, grav) {
+    n = Math.round(n * (quality >= 3 ? 1 : quality === 2 ? 0.6 : 0.3));
+    for (var i = 0; i < n; i++) { var a = R(0, Math.PI * 2), v = R(sp * 0.3, sp); parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * 0.3, life: R(life * 0.6, life), max: life, col: col, r: R(1.5, 4), g: grav == null ? 600 : grav }); }
+    if (parts.length > 600) parts.splice(0, parts.length - 600);
+  }
+
+  function hurt(msg) {
+    if (P.inv > 0 || won) return;
+    if (P.shield > 0) { burst(P.x, P.y, 14, '#9ff4ff', 260, 0.5); return; }
+    W.hearts--; P.inv = 1.6; shake = 0.35; flash = 0.25; SFX.hurt(); burst(P.x, P.y, 22, '#ff8a5c', 300, 0.7);
+    if (msg) toast(msg, 3.5);
+    if (W.hearts <= 0) { GK.gameOver('The tide won this time'); return; }
+  }
+  function respawn(msg) {
+    hurt(msg); if (GK.state !== 'play') return;
+    P.x = W.spawn; P.y = GROUND - 80; P.vx = 0; P.vy = 0; P.swim = false;
+  }
+
+  function solidAt(x, y, w, h) {
+    for (var i = 0; i < lvl.solids.length; i++) { var s = lvl.solids[i]; if (x < s.x + s.w && x + w > s.x && y < s.y + s.h && y + h > s.y) return s; }
+    for (var g = 0; g < lvl.gates.length; g++) { var gt = lvl.gates[g]; if (!gt.open && x < gt.x + 40 && x + w > gt.x && y + h > GROUND - 170) return { x: gt.x, y: GROUND - 170, w: 40, h: 170 }; }
+    if (x < 0) return { x: -100, y: 0, w: 100, h: VH };
+    if (x + w > lvl.len) return { x: lvl.len, y: 0, w: 100, h: VH };
+    return null;
+  }
+  function inWaterAt(cx) { for (var i = 0; i < lvl.water.length; i++) { var w = lvl.water[i]; if (cx > w.x && cx < w.x + w.w) return w; } return null; }
+
+  /* ------------------------------------------------------------------ update */
+  function update(dt) {
+    // adaptive quality: a slow PC gets fewer particles and no light rays - never a stutter
+    frameAvg = frameAvg * 0.95 + dt * 1000 * 0.05;
+    if (frameAvg > 26 && quality > 1) { quality--; frameAvg = 16; } else if (frameAvg < 15 && quality < 3 && GK.time > 4) { frameAvg = 20; quality++; }
+    musicTick(dt);
+    if (hintT > 0) hintT -= dt;
+    if (flash > 0) flash -= dt; if (shake > 0) shake -= dt;
+    if (won) { wonT += dt; if (Math.random() < 0.4) burst(cam.x + R(100, 900), R(80, 300), 10, ['#ffd700', '#ff9ad5', '#9ff4ff'][Math.floor(R(0, 3))], 240, 1.2, 120); updateParts(dt); if (wonT > 3) GK.gameOver('Coast saved!'); return; }
+
+    var kir = W.hero === 'kirana';
+    if (GK.pressed('k1') || GK.pressed('down')) {                                         // swap heroes
+      W.hero = kir ? 'karmalina' : 'kirana'; kir = !kir; burst(P.x, P.y - 10, 26, kir ? '#ffd23f' : '#7ff0e6', 220, 0.6, 0); tone(kir ? 660 : 440, 0.2, 'sine', 0.06, 1.5);
+      if (!kir) P.jumps = 2;
+    }
+    var left = GK.keys.left, right = GK.keys.right;
+    var tap = GK.takeTap(); if (tap) { if (tap.x < GK.w * 0.3) left = true; else if (tap.x > GK.w * 0.7) right = true; }
+    var target = (right ? 1 : 0) - (left ? 1 : 0);
+    if (target) P.face = target;
+    var speed = P.swim ? 200 : RUN;
+    P.vx += (target * speed - P.vx) * Math.min(1, dt * (P.ground ? 12 : 6));
+
+    var water = inWaterAt(P.x);
+    P.swim = !!water && P.y + P.h / 2 > WATER_Y;
+    if (P.swim && kir) { SFX.splash(); burst(P.x, WATER_Y, 24, '#bff6ff', 280, 0.6); respawn('LittleKirana cannot swim - press 1 / SWAP for Karmalina at the wide water!'); return; }
+    if (water && water.w > 230 && kir) once('wide' + water.x, 'Wide water ahead!  Press 1 / SWAP - Karmalina swims, or glides across holding JUMP.');
+
+    if (P.swim) {                                                                           // Karmalina swims
+      P.vy += (GK.keys.up ? -900 : 260) * dt; P.vy *= 0.92; if (P.y < WATER_Y - 20 && GK.keys.up) P.vy = -JUMP * 0.85;
+      if (Math.random() < 0.2 * quality) parts.push({ x: P.x + R(-10, 10), y: P.y, vx: R(-20, 20), vy: -60, life: 0.8, max: 0.8, col: 'rgba(220,255,255,.8)', r: R(1.5, 3.5), g: -40 });
+      if (P.y + P.h / 2 > VH - 30) { P.y = VH - 30 - P.h / 2; P.vy = 0; }
+    } else {
+      P.vy += G * dt;
+      P.glide = !kir && !P.ground && GK.keys.up && P.vy > 0;
+      if (P.glide) P.vy = Math.min(P.vy, 95);
+    }
+    if (GK.pressed('up') && !P.swim) {
+      if (P.ground) { P.vy = -JUMP; P.ground = false; P.jumps = 1; P.squash = 1.25; SFX.jump(); burst(P.x, P.y + P.h / 2, 8, 'rgba(240,215,160,.9)', 120, 0.4); }
+      else if (kir && P.jumps < 2) { P.vy = -JUMP2; P.jumps = 2; SFX.jump(); burst(P.x, P.y + P.h / 2, 14, '#ffd23f', 200, 0.5, 0); }
+    }
+    // powers
+    if (P.cd > 0) P.cd -= dt; if (P.scd > 0) P.scd -= dt; if (P.shield > 0) P.shield -= dt; if (P.inv > 0) P.inv -= dt;
+    if (GK.pressed('act')) {
+      if (kir && P.cd <= 0) { shots.push({ x: P.x + P.face * 22, y: P.y - 8, vx: P.face * 760, life: 0.7 }); P.cd = 0.28; SFX.beam(); }
+      else if (!kir && P.scd <= 0) { P.shield = 1.6; P.scd = 2.6; SFX.shield(); burst(P.x, P.y, 20, '#9ff4ff', 200, 0.6, 0); }
+    }
+    // move + collide (x then y)
+    var hw = P.w / 2, hh = P.h / 2, nx = P.x + P.vx * dt, s;
+    s = solidAt(nx - hw, P.y - hh, P.w, P.h); if (s) { nx = P.vx > 0 ? s.x - hw - 0.01 : s.x + s.w + hw + 0.01; P.vx = 0; }
+    P.x = nx;
+    var ny = P.y + P.vy * dt; var wasGround = P.ground; P.ground = false;
+    s = solidAt(P.x - hw, ny - hh, P.w, P.h);
+    if (s) { if (P.vy > 0) { ny = s.y - hh - 0.01; P.ground = true; P.jumps = 0; if (!wasGround && P.vy > 500) { P.squash = 0.75; burst(P.x, s.y, 10, 'rgba(240,215,160,.9)', 140, 0.4); } } else ny = s.y + s.h + hh + 0.01; P.vy = 0; }
+    P.y = ny;
+    if (P.y > VH + 80) { respawn('Careful at the edge!'); return; }
+    P.squash += (1 - P.squash) * Math.min(1, dt * 10);
+    P.run += Math.abs(P.vx) * dt * 0.05;
+
+    // camera
+    var tx = C(P.x - GK.w / scale() * 0.38, 0, Math.max(0, lvl.len - GK.w / scale()));
+    cam.x += (tx - cam.x) * Math.min(1, dt * 6);
+
+    // checkpoints, pearls, gems
+    lvl.flags.forEach(function (f) { if (!f.on && Math.abs(P.x - f.x) < 40) { f.on = true; W.spawn = f.x; burst(f.x, GROUND - 90, 24, '#ffd700', 220, 0.8); tone(784, 0.25, 'sine', 0.07); toast('Shell flag raised - you start here next time', 2.5); } });
+    lvl.pearls.forEach(function (p) { if (!p.got && Math.abs(P.x - p.x) < 26 && Math.abs(P.y - p.y) < 36) { p.got = true; pearls++; GK.score += 10; SFX.pearl(); burst(p.x, p.y, 10, '#fff6e0', 160, 0.5, 0); } });
+    lvl.gems.forEach(function (g) { if (!g.got && Math.abs(P.x - g.x) < 30 && Math.abs(P.y - g.y) < 40) { g.got = true; GK.score += 100; W.hearts = Math.min(5, W.hearts + 1); SFX.win(); burst(g.x, g.y, 30, '#ff9ad5', 260, 0.9, 0); toast('Sun-gem!  +1 heart', 2.5); } });
+    // hazards
+    lvl.crabs.forEach(function (c) {
+      if (!c.alive) return; c.x += c.v * dt; if (c.x < c.x0 || c.x > c.x1) c.v = -c.v; c.ph += dt * 8;
+      if (Math.abs(P.x - c.x) < 34 && Math.abs(P.y - c.y) < 40) { if (P.vy > 120 && P.y < c.y - 10) { c.alive = false; killed++; GK.score += 25; P.vy = -420; burst(c.x, c.y, 18, '#b9a2ff', 220, 0.6); tone(300, 0.15, 'square', 0.05, 2); } else hurt('Gloom crabs pinch - jump on them, or zap them with a sunbeam'); }
+    });
+    lvl.urchins.forEach(function (u) { if (Math.abs(P.x - u.x) < 26 && Math.abs(P.y + hh - u.y) < 22) hurt('Sea urchins are sharp - Karmalina\'s bubble shield protects you'); });
+    lvl.jelly.forEach(function (j) { j.ph += dt; j.y = j.base + Math.sin(j.ph * 1.6) * 40; if (P.swim && Math.abs(P.x - j.x) < 30 && Math.abs(P.y - j.y) < 34) hurt('Jellyfish sting - use the bubble shield (POWER)'); });
+    lvl.gates.forEach(function (g) { if (!g.open && Math.abs(P.x - g.x) < 260) once('gate' + g.x, kir ? 'A gloom gate!  Zap its lantern with a sunbeam (POWER).' : 'A gloom gate!  Swap to LittleKirana (1) - his sunbeam lights its lantern.'); if (g.lit > 0 && !g.open) { g.lit -= dt; if (g.lit <= 0) g.open = true; } });
+
+    // shots
+    for (var i = shots.length - 1; i >= 0; i--) {
+      var b = shots[i]; b.x += b.vx * dt; b.life -= dt;
+      if (quality >= 2) parts.push({ x: b.x, y: b.y + R(-3, 3), vx: 0, vy: R(-20, 20), life: 0.25, max: 0.25, col: '#ffe680', r: 2.5, g: 0 });
+      var hit = false;
+      lvl.crabs.forEach(function (c) { if (c.alive && Math.abs(b.x - c.x) < 32 && Math.abs(b.y - c.y) < 46) { c.alive = false; killed++; GK.score += 25; hit = true; burst(c.x, c.y, 20, '#ffd23f', 240, 0.6); } });
+      lvl.gates.forEach(function (g) { if (!g.open && g.lit <= 0 && Math.abs(b.x - g.x - 20) < 30) { g.lit = 0.9; hit = true; GK.score += 50; burst(g.x + 20, GROUND - 190, 40, '#ffd23f', 280, 1, 0); tone(988, 0.4, 'sine', 0.07); } });
+      var B = lvl.boss; if (B.awake && !B.dead && Math.abs(b.x - B.x) < 90 && Math.abs(b.y - B.y) < 90) { bossHit(1); hit = true; }
+      if (hit || b.life <= 0 || solidAt(b.x, b.y, 2, 2)) shots.splice(i, 1);
+    }
+    updateBoss(dt);
+    updateParts(dt);
+    if (Math.random() < 0.05 * quality) parts.push({ x: cam.x + R(0, GK.w / scale()), y: R(100, 420), vx: R(10, 30), vy: R(-6, 6), life: 4, max: 4, col: 'rgba(255,240,200,.55)', r: R(1, 2.2), g: 0 });  // drifting sea-spray sparkles
+  }
+  function bossHit(n) {
+    var B = lvl.boss; B.hp -= n; B.hit = 0.2; GK.score += 20 * n; SFX.boss(); burst(B.x, B.y - 30, 18, '#9ff4ff', 260, 0.6); shake = 0.15;
+    if (B.hp <= 0) { B.dead = true; won = true; GK.score += 500 + W.hearts * 100; SFX.win(); flash = 0.5; toast('The Storm Crab is calm again - the coast is saved!', 4); }
+  }
+  function updateBoss(dt) {
+    var B = lvl.boss; B.ph += dt;
+    if (!B.awake && P.x > lvl.arena + 120) { B.awake = true; toast('The STORM CRAB!  Sunbeams hurt it - Karmalina\'s shield throws its waves back!', 5); SFX.boss(); }
+    if (B.hit > 0) B.hit -= dt;
+    if (!B.awake || B.dead) return;
+    B.t -= dt;
+    if (Math.abs(P.x - B.x) < 70 && P.y > B.y - 90) { hurt('Keep away from the Storm Crab\'s claws!'); P.vx = -400; P.x -= 30; }
+    if (B.t <= 0) { B.t = B.hp > 7 ? 2.2 : 1.5; waves.push({ x: B.x - 80, y: GROUND - 34, vx: -(330 + (14 - B.hp) * 12), back: false }); }
+    for (var i = waves.length - 1; i >= 0; i--) {
+      var w = waves[i]; w.x += w.vx * dt;
+      if (!w.back && Math.abs(w.x - P.x) < 40 && P.y > GROUND - 110) { if (P.shield > 0) { w.back = true; w.vx = 520; tone(660, 0.2, 'sine', 0.06, 1.6); } else { hurt('Jump the waves - or reflect them with Karmalina\'s bubble shield'); waves.splice(i, 1); continue; } }
+      if (w.back && w.x > B.x - 60) { bossHit(2); waves.splice(i, 1); continue; }
+      if (w.x < lvl.arena - 50 || w.x > lvl.len) waves.splice(i, 1);
+    }
+  }
+  function updateParts(dt) {
+    for (var i = parts.length - 1; i >= 0; i--) { var p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; } p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  }
+
+  /* ------------------------------------------------------------------ drawing */
+  function scale() { return GK.h / VH; }
+  function sky(ctx, w, h) {
+    var g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#0b3a68'); g.addColorStop(0.38, '#5a3f8f'); g.addColorStop(0.62, '#e0708a'); g.addColorStop(0.8, '#ffb35c'); g.addColorStop(1, '#ffd88a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }
+  function drawSun(ctx, sx, sy, t) {
+    var r = 70;
+    if (quality >= 2) {
+      var gl = ctx.createRadialGradient(sx, sy, 10, sx, sy, 300); gl.addColorStop(0, 'rgba(255,240,180,.9)'); gl.addColorStop(0.3, 'rgba(255,190,110,.35)'); gl.addColorStop(1, 'rgba(255,170,90,0)');
+      ctx.fillStyle = gl; ctx.fillRect(sx - 300, sy - 300, 600, 600);
+    }
+    if (quality >= 3) {                                                              // slow light rays
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(t * 0.03); ctx.fillStyle = 'rgba(255,230,170,.08)';
+      for (var i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(900, -40); ctx.lineTo(900, 40); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
+    var sg = ctx.createRadialGradient(sx - 20, sy - 20, 5, sx, sy, r); sg.addColorStop(0, '#fff8d8'); sg.addColorStop(1, '#ffb347');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+  }
+  function palm(ctx, x, base, h, lean, t) {
+    ctx.save(); ctx.translate(x, base);
+    ctx.strokeStyle = '#6b4a3a'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    var tx = lean * h, ty = -h; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(lean * h * 0.2, -h * 0.6, tx, ty); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,220,170,.25)'; ctx.lineWidth = 2; for (var r = 0.15; r < 1; r += 0.12) { ctx.beginPath(); ctx.moveTo(lean * h * r * r - 4, -h * r); ctx.lineTo(lean * h * r * r + 4, -h * r); ctx.stroke(); }
+    var sway = Math.sin(t * 1.3 + x * 0.01) * 0.08;
+    ctx.translate(tx, ty);
+    for (var i = 0; i < 7; i++) {
+      var a = -Math.PI / 2 + (i - 3) * 0.48 + sway;
+      ctx.save(); ctx.rotate(a); ctx.fillStyle = i % 2 ? '#2f8a57' : '#3da86a';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(40, -14, 84, 16); ctx.quadraticCurveTo(40, 2, 0, 0); ctx.fill(); ctx.restore();
+    }
+    ctx.fillStyle = '#7a5a2e'; ctx.beginPath(); ctx.arc(-4, 6, 6, 0, 7); ctx.arc(6, 8, 6, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function drawKirana(ctx, t) {
+    var run = P.ground ? Math.sin(P.run * 2.2) : 0, bob = P.ground ? Math.abs(run) * 2 : 0;
+    ctx.save(); ctx.translate(P.x, P.y + P.h / 2); ctx.scale(P.face * (2 - P.squash) * 0.5 + P.face * 0.5, P.squash);
+    if (quality >= 2) { var au = ctx.createRadialGradient(0, -34, 4, 0, -34, 60); au.addColorStop(0, 'rgba(255,230,120,.55)'); au.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = au; ctx.fillRect(-60, -94, 120, 120); }
+    ctx.strokeStyle = '#b8571c'; ctx.lineWidth = 6; ctx.lineCap = 'round';                // legs
+    ctx.beginPath(); ctx.moveTo(-6, -16); ctx.lineTo(-6 + run * 8, 0); ctx.moveTo(6, -16); ctx.lineTo(6 - run * 8, 0); ctx.stroke();
+    var body = ctx.createLinearGradient(0, -36, 0, -12); body.addColorStop(0, '#ff9f2e'); body.addColorStop(1, '#e8641c');   // little tunic
+    ctx.fillStyle = body; GK.rr(ctx, -12, -38 - bob, 24, 26, 9); ctx.fill();
+    ctx.strokeStyle = '#ffcf4a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(10, -32 - bob); ctx.lineTo(18, -24 - bob + run * 4); ctx.stroke();   // arm
+    ctx.save(); ctx.translate(0, -52 - bob); ctx.rotate(t * 0.8);                           // sunbeam hair: a ring of short rays turning slowly
+    ctx.fillStyle = '#ffd23f';
+    for (var i = 0; i < 10; i++) { ctx.rotate(Math.PI / 5); ctx.beginPath(); ctx.moveTo(-4, -15); ctx.lineTo(0, -25); ctx.lineTo(4, -15); ctx.fill(); }
+    ctx.restore();
+    var face = ctx.createRadialGradient(-4, -56 - bob, 3, 0, -52 - bob, 17); face.addColorStop(0, '#fff2b0'); face.addColorStop(1, '#ffc23a');
+    ctx.fillStyle = face; ctx.beginPath(); ctx.arc(0, -52 - bob, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#5a2e0e'; ctx.beginPath(); ctx.arc(5, -55 - bob, 2.6, 0, 7); ctx.arc(-3, -55 - bob, 2.6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(6, -56 - bob, 1, 0, 7); ctx.arc(-2, -56 - bob, 1, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#a2481a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(2, -49 - bob, 5, 0.2, Math.PI - 0.4); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,120,90,.45)'; ctx.beginPath(); ctx.arc(10, -49 - bob, 3, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function drawKarmalina(ctx, t) {
+    var run = P.ground ? Math.sin(P.run * 2.2) : 0, swim = P.swim;
+    ctx.save(); ctx.translate(P.x, P.y + P.h / 2); ctx.scale(P.face * (2 - P.squash) * 0.5 + P.face * 0.5, P.squash);
+    if (swim) { ctx.translate(0, -26); ctx.rotate(0.9 + Math.sin(t * 6) * 0.08); ctx.translate(0, 26); }
+    if (P.glide) {                                                                          // seashell parasol
+      ctx.strokeStyle = '#8a5a7a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(8, -40); ctx.lineTo(8, -96); ctx.stroke();
+      ctx.fillStyle = '#ffb8c8'; ctx.beginPath(); ctx.arc(8, -96, 34, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#e07a98'; ctx.lineWidth = 1.5; for (var r = -3; r <= 3; r++) { ctx.beginPath(); ctx.moveTo(8, -96); ctx.lineTo(8 + r * 10, -96 - Math.sqrt(Math.max(0, 1156 - r * r * 100)) + 2); ctx.stroke(); }
+    }
+    ctx.strokeStyle = '#8b5a3c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-5, -12); ctx.lineTo(-5 + run * 7, 0); ctx.moveTo(5, -12); ctx.lineTo(5 - run * 7, 0); ctx.stroke();
+    var dress = ctx.createLinearGradient(0, -42, 0, -8); dress.addColorStop(0, '#2fb8a6'); dress.addColorStop(1, '#ff8a70');   // shell-skirt dress: sea-green to coral
+    ctx.fillStyle = dress; ctx.beginPath(); ctx.moveTo(-8, -42); ctx.lineTo(8, -42); ctx.lineTo(17, -12);
+    for (var k = 0; k < 5; k++) ctx.quadraticCurveTo(13 - k * 7, -6, 10 - k * 7, -12);                                     // scalloped hem
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#c98a62'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(7, -38); ctx.lineTo(16, -30 + run * 3); ctx.stroke();   // arm + pearl wand
+    ctx.strokeStyle = '#7a5a4a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(16, -30); ctx.lineTo(22, -44); ctx.stroke();
+    ctx.fillStyle = '#fff7ec'; ctx.beginPath(); ctx.arc(22, -46, 4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#3b2a3a'; ctx.beginPath(); ctx.arc(-2, -56, 15, Math.PI * 0.9, Math.PI * 2.2); ctx.fill();          // dark hair and a long braid
+    ctx.strokeStyle = '#3b2a3a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-12, -54); ctx.quadraticCurveTo(-22 - Math.sin(t * 3) * 3, -36, -16, -18); ctx.stroke();
+    ctx.fillStyle = '#c98a62'; ctx.beginPath(); ctx.arc(1, -52, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3b2a3a'; ctx.beginPath(); ctx.arc(-1, -60, 13, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+    ctx.fillStyle = '#ffd3a8'; ctx.beginPath(); ctx.moveTo(-12, -64); for (var f = 0; f <= 6; f++) { var a = Math.PI + f * Math.PI / 6; ctx.lineTo(-2 + Math.cos(a) * 14, -64 + Math.sin(a) * 12); } ctx.closePath(); ctx.fill();   // small scallop shell in the hair
+    ctx.strokeStyle = '#e8a77a'; ctx.lineWidth = 1; for (var s2 = 0; s2 <= 6; s2++) { var a2 = Math.PI + s2 * Math.PI / 6; ctx.beginPath(); ctx.moveTo(-2, -64); ctx.lineTo(-2 + Math.cos(a2) * 13, -64 + Math.sin(a2) * 11); ctx.stroke(); }
+    ctx.fillStyle = '#2a1a1a'; ctx.beginPath(); ctx.arc(6, -53, 2.3, 0, 7); ctx.arc(-1, -53, 2.3, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(7, -54, 0.9, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#8a3a3a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(3, -48, 4, 0.2, Math.PI - 0.5); ctx.stroke();
+    ctx.restore();
+    if (P.shield > 0) {                                                                    // bubble shield
+      var sh = ctx.createRadialGradient(P.x - 10, P.y - 18, 6, P.x, P.y - 4, 50); sh.addColorStop(0, 'rgba(255,255,255,.35)'); sh.addColorStop(0.7, 'rgba(150,240,255,.18)'); sh.addColorStop(1, 'rgba(120,220,255,.5)');
+      ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(P.x, P.y - 4, 46 + Math.sin(t * 10) * 2, 0, 7); ctx.fill();
+    }
+  }
+  function drawCrab(ctx, c, big, t) {
+    var s = big ? 3.2 : 1, legs = Math.sin(c.ph || t * 6);
+    ctx.save(); ctx.translate(c.x, c.y + (big ? 0 : 12)); ctx.scale(s, s);
+    ctx.strokeStyle = big ? '#3d4f9a' : '#5a3f8f'; ctx.lineWidth = 3;
+    for (var i = -1; i <= 1; i += 2) for (var k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(i * 10, 4 + k * 3); ctx.lineTo(i * (22 + k * 3), 14 + legs * i * 2 + k); ctx.stroke(); }
+    var g = ctx.createRadialGradient(-5, -6, 2, 0, 0, 22); g.addColorStop(0, big ? '#7fa8ff' : '#a98bff'); g.addColorStop(1, big ? '#2f4a9a' : '#4a3280');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse ? ctx.ellipse(0, 0, 20, 13, 0, 0, 7) : ctx.arc(0, 0, 16, 0, 7); ctx.fill();
+    ctx.fillStyle = big ? '#5a78d0' : '#6b4fb0'; ctx.beginPath(); ctx.arc(-22, -6 + legs * 2, 7, 0, 7); ctx.arc(22, -6 - legs * 2, 7, 0, 7); ctx.fill();
+    ctx.fillStyle = big ? '#ffe680' : '#ff6fd0'; ctx.beginPath(); ctx.arc(-6, -13, 3, 0, 7); ctx.arc(6, -13, 3, 0, 7); ctx.fill();
+    if (big) { ctx.strokeStyle = '#ffe680'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-4, -2); ctx.lineTo(0, 3); ctx.lineTo(-2, 3); ctx.lineTo(3, 9); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function draw(ctx, w, h) {
+    var t = GK.time, sc = scale(), vw = w / sc;
+    if (!lvl) return;
+    ctx.save();
+    if (shake > 0) ctx.translate(R(-6, 6) * shake * 3, R(-6, 6) * shake * 3);
+    sky(ctx, w, h);
+    ctx.scale(sc, sc);
+    var cx = cam.x;
+    drawSun(ctx, vw * 0.68 - cx * 0.02, 330, t);
+    // far hills (Western Ghats)
+    ctx.fillStyle = '#6a4f9a'; ctx.beginPath(); ctx.moveTo(0, VH);
+    for (var i = 0; i < lvl.hills.length; i++) { var hx = i * 90 - (cx * 0.12) % 90 - 90; ctx.lineTo(hx, 400 - lvl.hills[(i + Math.floor(cx * 0.12 / 90)) % lvl.hills.length] * 0.6); }
+    ctx.lineTo(vw, VH); ctx.fill();
+    // sea at the horizon with moving light
+    var sea = ctx.createLinearGradient(0, 380, 0, VH); sea.addColorStop(0, '#f2a46a'); sea.addColorStop(0.15, '#3a7fc4'); sea.addColorStop(1, '#1a5a9a');
+    ctx.fillStyle = sea; ctx.fillRect(0, 382, vw, VH);
+    if (quality >= 2) { ctx.fillStyle = 'rgba(255,230,170,.5)'; for (var k = 0; k < 26; k++) { var sx = vw * 0.68 - cx * 0.02 + Math.sin(k * 7.1 + t) * (20 + k * 6); ctx.fillRect(sx, 388 + k * 4, 20 + Math.sin(t * 3 + k) * 10, 1.6); } }
+    // lighthouse far away
+    var lhx = 1200 - cx * 0.25 + lvl.len * 0.18;
+    if (lhx > -60 && lhx < vw + 60) { ctx.fillStyle = '#f2ecf6'; ctx.beginPath(); ctx.moveTo(lhx - 14, 385); ctx.lineTo(lhx - 8, 300); ctx.lineTo(lhx + 8, 300); ctx.lineTo(lhx + 14, 385); ctx.fill(); ctx.fillStyle = '#e0607a'; ctx.fillRect(lhx - 11, 330, 22, 10); ctx.fillRect(lhx - 12, 360, 24, 10); ctx.fillStyle = '#fff3b0'; ctx.fillRect(lhx - 7, 288, 14, 12);
+      if (quality >= 2) { ctx.save(); ctx.translate(lhx, 294); ctx.rotate(Math.sin(t * 0.7) * 0.6); ctx.fillStyle = 'rgba(255,245,190,.18)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(400, -60); ctx.lineTo(400, 60); ctx.fill(); ctx.restore(); } }
+    // mid palms
+    ctx.save(); ctx.translate(-cx * 0.55, 0); ctx.globalAlpha = 0.75;
+    lvl.palms.forEach(function (p) { var px = p.x * 0.55 + 200; if (px - cx * 0.55 > -200 - cx * 0 && px > cx * 0.55 - 200 && px < cx * 0.55 + vw + 200) palm(ctx, px, 440, p.h * 0.8, p.lean, t); });
+    ctx.restore();
+
+    ctx.save(); ctx.translate(-cx, 0);
+    // water pools
+    lvl.water.forEach(function (wt) {
+      if (wt.x > cx + vw || wt.x + wt.w < cx) return;
+      var wg = ctx.createLinearGradient(0, WATER_Y, 0, VH); wg.addColorStop(0, 'rgba(70,200,210,.85)'); wg.addColorStop(1, 'rgba(20,90,150,.95)');
+      ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(wt.x, VH);
+      for (var x = wt.x; x <= wt.x + wt.w; x += 10) ctx.lineTo(x, WATER_Y + Math.sin(x * 0.05 + t * 3) * 3);
+      ctx.lineTo(wt.x + wt.w, VH); ctx.fill();
+      if (quality >= 2) { ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5; for (var c = 0; c < 4; c++) { ctx.beginPath(); for (var x2 = wt.x + 10; x2 < wt.x + wt.w - 10; x2 += 14) ctx.lineTo(x2, WATER_Y + 20 + c * 22 + Math.sin(x2 * 0.04 + t * 2 + c) * 5); ctx.stroke(); } }
+    });
+    // ground: sand with a grassy edge
+    lvl.solids.forEach(function (s) {
+      if (s.x > cx + vw || s.x + s.w < cx) return;
+      var sg = ctx.createLinearGradient(0, s.y, 0, s.y + 120); sg.addColorStop(0, '#f6d79a'); sg.addColorStop(1, '#c98a52');
+      ctx.fillStyle = sg; GK.rr(ctx, s.x, s.y, s.w, Math.min(s.h, s.kind === 'ledge' ? s.h : 200), s.kind === 'ledge' ? 10 : 6); ctx.fill();
+      if (s.kind === 'ground') { ctx.fillStyle = '#c98a52'; ctx.fillRect(s.x, s.y + 150, s.w, VH); }
+      ctx.fillStyle = '#4fb36b'; GK.rr(ctx, s.x - 2, s.y - 4, s.w + 4, 10, 5); ctx.fill();
+      ctx.fillStyle = 'rgba(150,100,60,.25)'; for (var d = 0; d < s.w / 30; d++) ctx.fillRect(s.x + ((d * 37) % s.w), s.y + 20 + ((d * 53) % 90), 3, 2);
+    });
+    // checkpoints (shell flags)
+    lvl.flags.forEach(function (f) { if (f.x < cx - 40 || f.x > cx + vw + 40) return; ctx.strokeStyle = '#8a6a4a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(f.x, GROUND); ctx.lineTo(f.x, GROUND - 90); ctx.stroke();
+      ctx.fillStyle = f.on ? '#ffd23f' : '#9fb8d8'; ctx.beginPath(); ctx.moveTo(f.x, GROUND - 90); ctx.lineTo(f.x + 34 + Math.sin(t * 4) * 3, GROUND - 78); ctx.lineTo(f.x, GROUND - 66); ctx.fill();
+      ctx.fillStyle = '#ffd3a8'; ctx.beginPath(); ctx.arc(f.x, GROUND - 94, 6, 0, 7); ctx.fill(); });
+    // gates
+    lvl.gates.forEach(function (g) {
+      if (g.open && g.lit <= 0) { ctx.fillStyle = 'rgba(255,220,120,.25)'; ctx.fillRect(g.x - 4, GROUND - 176, 4, 176); return; }
+      var mist = ctx.createLinearGradient(g.x, 0, g.x + 40, 0); mist.addColorStop(0, 'rgba(70,50,120,.95)'); mist.addColorStop(1, 'rgba(110,80,170,.85)');
+      ctx.fillStyle = '#8a7a9a'; ctx.fillRect(g.x - 8, GROUND - 180, 56, 14); ctx.fillStyle = mist; ctx.fillRect(g.x, GROUND - 166, 40, 166);
+      ctx.fillStyle = g.lit > 0 ? '#fff3b0' : '#4a3a6a'; ctx.beginPath(); ctx.arc(g.x + 20, GROUND - 192, 10, 0, 7); ctx.fill();
+      if (g.lit <= 0 && quality >= 2) { ctx.fillStyle = 'rgba(200,170,255,.3)'; for (var m = 0; m < 5; m++) { ctx.beginPath(); ctx.arc(g.x + 20 + Math.sin(t * 2 + m) * 14, GROUND - 30 - m * 30, 10, 0, 7); ctx.fill(); } }
+    });
+    // pearls, gems, urchins, jellyfish, crabs
+    lvl.pearls.forEach(function (p) { if (p.got || p.x < cx - 20 || p.x > cx + vw + 20) return; var py = p.y + Math.sin(t * 3 + p.x) * 4;
+      var pg = ctx.createRadialGradient(p.x - 3, py - 3, 1, p.x, py, 9); pg.addColorStop(0, '#ffffff'); pg.addColorStop(1, '#f2d9c0'); ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(p.x, py, 8, 0, 7); ctx.fill(); });
+    lvl.gems.forEach(function (g) { if (g.got) return; var gy = g.y + Math.sin(t * 2) * 6; ctx.save(); ctx.translate(g.x, gy); ctx.rotate(t);
+      ctx.fillStyle = '#ff9ad5'; ctx.beginPath(); for (var a = 0; a < 10; a++) { var rr = a % 2 ? 7 : 16; ctx.lineTo(Math.cos(a * Math.PI / 5) * rr, Math.sin(a * Math.PI / 5) * rr); } ctx.fill(); ctx.restore(); });
+    lvl.urchins.forEach(function (u) { ctx.fillStyle = '#7a4fb0'; ctx.beginPath(); for (var a = 0; a < 16; a++) { var rr = a % 2 ? 7 : 16; ctx.lineTo(u.x + Math.cos(a * Math.PI / 8) * rr, u.y + 4 + Math.sin(a * Math.PI / 8) * rr * 0.8); } ctx.fill(); });
+    lvl.jelly.forEach(function (j) { ctx.fillStyle = 'rgba(255,140,210,.75)'; ctx.beginPath(); ctx.arc(j.x, j.y, 16, Math.PI, 0); ctx.fill(); ctx.strokeStyle = 'rgba(255,170,220,.7)'; ctx.lineWidth = 2;
+      for (var k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(j.x + k * 6, j.y); ctx.quadraticCurveTo(j.x + k * 6 + Math.sin(t * 4 + k) * 5, j.y + 14, j.x + k * 6, j.y + 26); ctx.stroke(); } });
+    lvl.crabs.forEach(function (c) { if (c.alive && c.x > cx - 40 && c.x < cx + vw + 40) drawCrab(ctx, c, false, t); });
+    // boss + waves
+    var B = lvl.boss;
+    if (!B.dead && B.x > cx - 200 && B.x < cx + vw + 200) {
+      ctx.save(); if (B.hit > 0) ctx.globalAlpha = 0.6; drawCrab(ctx, { x: B.x, y: B.y + Math.sin(B.ph * 2) * 6, ph: B.ph * 4 }, true, t); ctx.restore();
+      if (B.awake) { ctx.fillStyle = 'rgba(11,58,104,.8)'; GK.rr(ctx, B.x - 80, B.y - 110, 160, 12, 6); ctx.fill(); ctx.fillStyle = '#ff7a8a'; GK.rr(ctx, B.x - 80, B.y - 110, 160 * B.hp / B.max, 12, 6); ctx.fill(); }
+    }
+    waves.forEach(function (wv) { var wg = ctx.createLinearGradient(wv.x - 30, 0, wv.x + 30, 0); wg.addColorStop(0, wv.back ? 'rgba(160,255,250,.9)' : 'rgba(80,170,255,.9)'); wg.addColorStop(1, 'rgba(255,255,255,.9)');
+      ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(wv.x - 30, GROUND); ctx.quadraticCurveTo(wv.x - 10, GROUND - 70, wv.x + 30, GROUND - 40); ctx.quadraticCurveTo(wv.x + 10, GROUND - 20, wv.x + 30, GROUND); ctx.fill(); });
+    // shots
+    shots.forEach(function (b) { var bg = ctx.createRadialGradient(b.x, b.y, 1, b.x, b.y, 14); bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.4, '#ffe680'); bg.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = bg; ctx.fillRect(b.x - 14, b.y - 14, 28, 28); });
+    // the hero (blinks while protected)
+    if (!(P.inv > 0 && Math.floor(t * 14) % 2)) { ctx.fillStyle = 'rgba(60,40,30,.25)'; ctx.beginPath(); ctx.ellipse ? ctx.ellipse(P.x, GROUND + 2, 16, 4, 0, 0, 7) : ctx.fillRect(P.x - 16, GROUND, 32, 4); if (!P.swim && P.y > GROUND - 200) ctx.fill();
+      if (W.hero === 'kirana') drawKirana(ctx, t); else drawKarmalina(ctx, t); }
+    // particles
+    parts.forEach(function (p) { ctx.globalAlpha = C(p.life / p.max, 0, 1); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); });
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    // foreground fronds (closest layer)
+    if (quality >= 2) {                                                                    // close beach grass tufts (the nearest layer)
+      for (var f = 0; f < 9; f++) { var fx = ((f * 260 - cx * 1.25) % (vw + 260) + vw + 260) % (vw + 260) - 130;
+        for (var b2 = -3; b2 <= 3; b2++) { ctx.strokeStyle = b2 % 2 ? 'rgba(40,130,80,.85)' : 'rgba(70,170,100,.85)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(fx + b2 * 4, VH); ctx.quadraticCurveTo(fx + b2 * 7, VH - 30, fx + b2 * 12 + Math.sin(t * 2 + f + b2) * 4, VH - 44 + Math.abs(b2) * 5); ctx.stroke(); } } }
+    ctx.restore();
+    // warm grade + vignette, flash
+    if (quality >= 3) { var vg = ctx.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, h * 0.9); vg.addColorStop(0, 'rgba(255,190,120,0)'); vg.addColorStop(1, 'rgba(60,30,90,.35)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h); }
+    if (flash > 0) { ctx.fillStyle = 'rgba(255,240,200,' + C(flash, 0, 0.6) + ')'; ctx.fillRect(0, 0, w, h); }
+    // hearts + hero badge + hint
+    ctx.save(); ctx.font = 'bold 20px Georgia, serif'; ctx.textBaseline = 'middle';
+    for (var hh = 0; hh < W.hearts; hh++) { ctx.fillStyle = '#ff6f8a'; ctx.fillText('♥', 14 + hh * 24, 54); }
+    ctx.fillStyle = W.hero === 'kirana' ? '#ffd23f' : '#7ff0e6'; ctx.font = 'bold 15px Georgia, serif';
+    ctx.fillText((W.hero === 'kirana' ? 'LittleKirana - sunbeam + double jump' : 'Karmalina - swim, glide + bubble shield') + '   (1 / SWAP)', 14, 80);
+    if (hintT > 0 && hint) { ctx.font = 'bold 16px Georgia, serif'; ctx.textAlign = 'center'; var tw = Math.min(w - 40, ctx.measureText(hint).width + 40);
+      ctx.globalAlpha = C(hintT, 0, 1); ctx.fillStyle = 'rgba(11,58,104,.82)'; GK.rr(ctx, w / 2 - tw / 2, 46, tw, 34, 17); ctx.fill(); ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#fff3c4'; ctx.fillText(hint, w / 2, 63); }
+    ctx.restore();
+  }
+
+  GK.start({ id: 'kirana-karmalina-quest', title: 'LittleKirana & Karmalina - Sunset Coast Quest',
+    tip: 'Two friends save the coast!  Left/Right or A/D move - Up / W = jump - Space / Shift = power - 1 or Down = swap hero - M = sound.  LittleKirana: sunbeam + double jump.  Karmalina: swim, glide (hold jump), bubble shield.  Beat the Storm Crab!',
+    reset: function () { reset(); var a = AU.ctx; if (a && a.resume && a.state === 'suspended') a.resume(); },
+    update: update, draw: draw,
+    hud: function () { return 'Pearls ' + pearls; } });
+  GK.test = { sound: function () { return AU.on; }, state: function () { return { P: P, W: W, lvl: lvl, quality: quality, won: won }; }, setX: function (x, y) { P.x = x; P.y = y == null ? GROUND - 60 : y; P.vx = 0; P.vy = 0; }, bossHit: bossHit };
+})();
+</script>
+</body></html>

@@ -1,0 +1,36 @@
+/* V5.0.3 - APPEARANCE ONLY, loaded last. Nothing here changes what a button, list or service does.
+   1. a slimmer header bar: compass, clock, WebNine logo and the top-line buttons keep their places, only smaller / tighter
+   2. one duplicate button leaves the top line
+   3. the Games drop-down gets a fixed width (js/v503-tidy.js measures it and sets it; the value below is the fallback) */
+
+/* ---------- 1. slimmer header bar ---------- */
+.topbar { padding: 2px 12px; gap: 10px; }
+.hud { gap: 8px; }
+.compass, .compass svg { width: 40px; height: 40px; }
+.compass-menu { top: 44px; }
+.hud-text { line-height: 1.15; }
+#clock { font-size: .92rem; }
+#compassText, .hud-text .sun-text { display: inline; font-size: .66rem; white-space: nowrap; }      /* compass line and Sun line share ONE line */
+.hud-text .sun-text:not(:empty)::before { content: "  \00B7  "; color: var(--muted); white-space: pre; }
+.wn-logo.wn-logo-top { height: 40px; margin: -2px 4px -2px 0; }
+.gamesbox .vd-top, .gamesbox #stOpen, .gamesbox #msgTopBtn, .gamesbox #darclChip { padding-top: 3px; padding-bottom: 3px; line-height: 1.25; }
+
+/* ---------- 2. V5.2.2 SCHOOL EDITION: switched off (private edition only)
+.gamesbox #deepFemaleBtn { position: absolute !important; visibility: hidden !important; pointer-events: none !important; left: -9999px; }
+*/
+
+/* ---------- 3. Games drop-down: fixed width ---------- */
+.gamesbox select#gamesSel { width: 167px; padding: 3px 4px; font-size: .8rem; letter-spacing: .02em; line-height: 1.25; overflow: hidden; text-overflow: clip; }
+
+/* ---------- 4. (25 Nov, round 2) JSON boards only for "Translate JSON & speak" (js/v503-flow.js) ---------- */
+body:not(.json-shown) .jsonbox.json-boards { display: none !important; }
+.json-float-back, body.json-float .json-float-back { display: none !important; }                     /* the "Analyze boards" button is gone */
+body.json-float .jsonbox.json-boards { -webkit-transform: translateY(-40px); transform: translateY(-40px); }   /* the hovering boards sit higher */
+.jsonbox.json-boards { align-items: start; }
+.jsonbox.json-boards > div > h2 { margin-top: 0; }
+
+/* ---------- 5. instant text of the next pages while the translation is coming (js/v503-flow.js) ---------- */
+#readingPreview .v503-quick { margin-top: 10px; padding: 8px 10px; border: 1px dashed rgba(255,215,0,.65); border-radius: 10px; background: rgba(255,255,255,.06); }
+#readingPreview .v503-quick .q-head { font-size: .8rem; color: #ffe45c; margin-bottom: 6px; }
+#readingPreview .v503-quick .q-page b { color: #ffd700; font-size: .82rem; }
+#readingPreview .v503-quick .q-text { white-space: pre-wrap; opacity: .9; margin: 2px 0 8px; }

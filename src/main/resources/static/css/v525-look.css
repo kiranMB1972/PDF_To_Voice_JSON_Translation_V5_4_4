@@ -1,0 +1,59 @@
+/* V5.2.5 round 2 - NEW file (loads last, so it wins). Looks only; no logic.
+   1. wider vertical scroll bar   2. "Voice: ... reads English with ..." text removed from the top right   3. deeper 3D heading
+   4. 3D brushed-metal "School Login" bookmark and "Studio" handle   5. vertical volume bar under the School Login bookmark
+   6. Nature screens: a still, free (zero CPU) picture shows as the window background at once; the animation takes over only when the PC is idle (v52-saver.js) */
+
+/* ---- 1. the right-hand scroll bar: wide enough to grab (was 12 px) ---- */
+html { scrollbar-width: auto; scrollbar-color: #d9a800 rgba(6,35,70,.35); }
+html::-webkit-scrollbar, ::-webkit-scrollbar { width: 22px; height: 18px; }
+html::-webkit-scrollbar:horizontal { height: 18px; }
+html::-webkit-scrollbar-track { background: rgba(6,35,70,.35); }
+html::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #b88600, #ffe45c 45%, #d9a800); border-radius: 10px; border: 3px solid rgba(6,35,70,.35); min-height: 48px; }
+html::-webkit-scrollbar-thumb:horizontal { background: linear-gradient(#ffe45c, #d9a800); }
+html::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, #c99600, #fff07a 45%, #e8b400); }
+
+/* ---- 2. removed (kept in the page for the scripts that write to it) ---- */
+/* OLD: #voiceInfo { margin: 2px 0 0; }  - now hidden */
+#voiceInfo, html.st-nature #voiceInfo { display: none !important; }
+
+/* ---- 3. heading: deeper 3D (a stacked extrusion + a soft light edge); the slow-PC "lite" mode keeps its flat shadow ---- */
+html:not(.wn-lite) .hero h1.gold-3d {
+  color: #ffe66b; letter-spacing: .01em;
+  text-shadow: 0 -1px 0 #fff6b8, 1px 1px 0 #d9a800, 2px 2px 0 #b98a00, 3px 3px 0 #9a7000, 4px 4px 0 #7d5a00, 5px 5px 0 #5f4300, 6px 6px 0 #463000,
+               7px 9px 10px rgba(4,20,48,.75), 0 0 18px rgba(255,214,60,.28);
+}
+
+/* ---- 4. School Login bookmark: polished, brushed gold metal with a bevelled edge ---- */
+.bm-wrap { -webkit-filter: drop-shadow(-5px 6px 5px rgba(4,10,30,.62)); filter: drop-shadow(-5px 6px 5px rgba(4,10,30,.62)); }
+.school-tab {
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 1px, rgba(0,0,0,.06) 1px 2px),
+    linear-gradient(90deg, #6f4e00 0%, #c79200 9%, #fff3a0 26%, #ffd21f 44%, #fff7c2 56%, #d9a800 74%, #9a7000 92%, #5a3f00 100%);
+  color: #3a2700;
+}
+.school-tab:before { content: ""; position: absolute; left: 3px; right: 3px; top: 14px; bottom: 20px; border: 1px solid rgba(255,255,255,.55); border-right-color: rgba(70,45,0,.5); border-bottom-color: rgba(70,45,0,.5); pointer-events: none; }
+.school-tab .bm-cap { background: linear-gradient(#7a5700, #e2b300 55%, #a87800); border-bottom: 2px solid rgba(255,244,190,.9); box-shadow: 0 2px 2px rgba(0,0,0,.35); }
+.school-tab .bm-text { text-shadow: 0 1px 0 rgba(255,255,255,.75), 0 -1px 0 rgba(60,40,0,.55); letter-spacing: 2px; }
+
+/* the Studio handle: deeper steel */
+#studioHandle { background: repeating-linear-gradient(90deg, rgba(255,255,255,.2) 0 1px, rgba(0,0,0,.07) 1px 2px), linear-gradient(90deg, #6a7480 0%, #dfe6ed 24%, #fbfdff 42%, #aeb9c5 66%, #5d6773 100%);
+  box-shadow: -6px 5px 10px rgba(0,0,0,.5), inset 2px 0 0 #fff, inset -2px 0 0 rgba(40,50,62,.6), inset 0 -3px 0 rgba(0,0,0,.3), inset 0 3px 0 rgba(255,255,255,.8); }
+
+/* ---- 5. vertical volume bar (js/v525-volume.js) under the School Login bookmark ---- */
+#wnVol { position: absolute; left: 0; top: 188px; width: 40px; height: 150px; box-sizing: border-box; padding: 20px 0 6px; border-radius: 0 0 12px 12px; cursor: default; outline: none;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 1px, rgba(0,0,0,.06) 1px 2px), linear-gradient(90deg, #6f4e00, #d9a800 22%, #fff3a0 46%, #d9a800 70%, #5a3f00);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.7), inset -1px -1px 0 rgba(60,40,0,.6); -webkit-user-select: none; user-select: none; touch-action: none; }
+#wnVol .ico { position: absolute; left: 0; right: 0; top: 2px; text-align: center; font: 13px "Segoe UI Symbol", "Segoe UI", sans-serif; color: #3a2700; text-shadow: 0 1px 0 rgba(255,255,255,.7); cursor: pointer; line-height: 16px; }
+#wnVol .trk { position: relative; width: 10px; height: 100%; margin: 0 auto; border-radius: 6px; background: linear-gradient(90deg, #1c1300, #4a3400); box-shadow: inset 1px 2px 3px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.7); }
+#wnVol .fil { position: absolute; left: 1px; right: 1px; bottom: 1px; border-radius: 5px; background: linear-gradient(90deg, #ffb300, #fff07a, #ffb300); }
+#wnVol .knb { position: absolute; left: -7px; width: 24px; height: 12px; margin-bottom: -6px; border-radius: 6px; background: linear-gradient(#ffffff, #c9d2dc 55%, #7d8794); box-shadow: 0 2px 3px rgba(0,0,0,.55), inset 0 1px 0 #fff; }
+#wnVol:focus .knb { box-shadow: 0 0 0 2px #fff, 0 2px 3px rgba(0,0,0,.55); }
+body.kid #wnVol { display: none; }
+
+/* ---- 6. Nature screens: the still picture (costs nothing); the moving scene fades in over it when the PC is idle ---- */
+html.st-nature.wn-saver-off { background: linear-gradient(180deg, #7cc4f2 0%, #cfeeff 44%, #a6dc86 45%, #5eb050 72%, #3f8f3b 100%) fixed !important; }
+html.st-bubbles.wn-saver-off {
+  background: radial-gradient(circle at 18% 78%, rgba(255,255,255,.35) 0 14px, transparent 15px), radial-gradient(circle at 74% 62%, rgba(255,255,255,.3) 0 22px, transparent 23px),
+              radial-gradient(circle at 46% 30%, rgba(255,255,255,.28) 0 11px, transparent 12px), radial-gradient(circle at 88% 20%, rgba(255,255,255,.3) 0 17px, transparent 18px),
+              radial-gradient(circle at 30% 12%, rgba(255,255,255,.25) 0 8px, transparent 9px),
+              linear-gradient(180deg, #46b9e6 0%, #1a78b8 55%, #0a3f78 100%) fixed !important; }

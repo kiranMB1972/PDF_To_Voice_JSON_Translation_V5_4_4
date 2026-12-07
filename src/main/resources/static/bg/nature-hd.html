@@ -1,0 +1,157 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Nature HD background</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#bfe6ff}canvas{display:block;width:100%;height:100%}</style></head><body>
+<!-- V4.4.4.4.2 - an HD nature background drawn by code (no picture files, nothing from the internet): morning sky with soft sun rays, layered hills,
+     trees, a flower meadow and a shimmering river. Glossy bubbles rise and, at the end of their climb, burst into a splash of flower petals and fruits
+     that tumble down. Sharp on HD screens (device pixel ratio), lighter by itself on a slow PC, still when the PC asks for less motion. ES5 for old Edge. -->
+<canvas id="c"></canvas>
+<script>
+(function () {
+  'use strict';
+  var cv = document.getElementById('c'), ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, t = 0, last = 0, avg = 16, q = 3;
+  var still = false; try { still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* old browser */ }
+  var hillsFar = [], hillsNear = [], trees = [], flowers = [], bubbles = [], bits = [], leaves = [], clouds = [];
+  function R(a, b) { return a + Math.random() * (b - a); }
+  function size() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); build();
+  }
+  function build() {
+    var i;
+    hillsFar = []; hillsNear = []; trees = []; flowers = []; clouds = [];
+    for (i = 0; i <= 24; i++) { hillsFar.push(H * 0.52 - Math.sin(i * 0.55) * H * 0.05 - Math.sin(i * 1.3) * H * 0.025); hillsNear.push(H * 0.62 - Math.sin(i * 0.8 + 1) * H * 0.04 - Math.sin(i * 2.1) * H * 0.015); }
+    for (i = 0; i < Math.max(8, W / 110); i++) trees.push({ x: R(0, W), y: H * R(0.6, 0.68), s: R(0.7, 1.3), hue: R(0, 1) });
+    trees.sort(function (a, b) { return a.y - b.y; });
+    var cols = ['#ff6fa8', '#ffd23f', '#ff8a3d', '#c77dff', '#ffffff', '#ff4d6d', '#6fd3ff'];
+    for (i = 0; i < Math.max(60, W / 14); i++) flowers.push({ x: R(0, W), y: H * R(0.8, 1), r: R(3, 7), c: cols[i % cols.length], ph: R(0, 6) });
+    flowers.sort(function (a, b) { return a.y - b.y; });
+    for (i = 0; i < 5; i++) clouds.push({ x: R(0, W), y: H * R(0.06, 0.28), s: R(0.7, 1.4), v: R(4, 12) });
+  }
+  /* ---------------------------------------------------------------- scenery */
+  function sky() {
+    var g = ctx.createLinearGradient(0, 0, 0, H * 0.62);
+    g.addColorStop(0, '#5fb3f0'); g.addColorStop(0.55, '#a9dcff'); g.addColorStop(1, '#fff1cf');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    var sx = W * 0.78, sy = H * 0.2;
+    var glow = ctx.createRadialGradient(sx, sy, 10, sx, sy, H * 0.55);
+    glow.addColorStop(0, 'rgba(255,250,215,.95)'); glow.addColorStop(0.18, 'rgba(255,236,170,.45)'); glow.addColorStop(1, 'rgba(255,230,160,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    if (q >= 2) {
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(t * 0.02); ctx.fillStyle = 'rgba(255,248,210,.10)';
+      for (var i = 0; i < 14; i++) { ctx.rotate(Math.PI / 7); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W * 1.2, -50); ctx.lineTo(W * 1.2, 50); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
+    ctx.fillStyle = '#fffbe6'; ctx.beginPath(); ctx.arc(sx, sy, Math.max(30, H * 0.06), 0, Math.PI * 2); ctx.fill();
+    clouds.forEach(function (c) {
+      c.x += c.v * 0.016; if (c.x - 200 * c.s > W) c.x = -200 * c.s;
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      for (var k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(c.x + k * 34 * c.s, c.y + Math.sin(k * 1.7) * 8 * c.s, (26 + (k % 2) * 12) * c.s, 0, Math.PI * 2); ctx.fill(); }
+    });
+  }
+  function hills(pts, col1, col2, top) {
+    var g = ctx.createLinearGradient(0, top, 0, H); g.addColorStop(0, col1); g.addColorStop(1, col2);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, H);
+    for (var i = 0; i < pts.length; i++) { var x = i * W / (pts.length - 1); if (i === 0) ctx.lineTo(x, pts[i]); else { var px = (i - 1) * W / (pts.length - 1); ctx.quadraticCurveTo(px, pts[i - 1], (px + x) / 2, (pts[i - 1] + pts[i]) / 2); } }
+    ctx.lineTo(W, pts[pts.length - 1]); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  }
+  function river() {
+    var y0 = H * 0.7, g = ctx.createLinearGradient(0, y0, 0, H * 0.8);
+    g.addColorStop(0, '#7fd0f5'); g.addColorStop(1, '#3a9fd8');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, y0);
+    for (var x = 0; x <= W; x += 20) ctx.lineTo(x, y0 + Math.sin(x * 0.004 + 1) * H * 0.02);
+    for (var x2 = W; x2 >= 0; x2 -= 20) ctx.lineTo(x2, y0 + H * 0.06 + Math.sin(x2 * 0.005) * H * 0.02);
+    ctx.closePath(); ctx.fill();
+    if (q >= 2) { ctx.fillStyle = 'rgba(255,255,255,.55)'; for (var k = 0; k < 40; k++) { var sx = (k * 97 + t * 30) % W, sy = y0 + H * 0.01 + (k * 13 % 40) / 40 * H * 0.05 + Math.sin(sx * 0.004 + 1) * H * 0.02; ctx.fillRect(sx, sy, 10 + Math.sin(t * 2 + k) * 6, 1.5); } }
+  }
+  function tree(tr) {
+    var s = tr.s * Math.max(0.7, H / 900), x = tr.x, y = tr.y, sway = Math.sin(t * 0.8 + x) * 2;
+    ctx.fillStyle = '#7a5434'; ctx.fillRect(x - 5 * s, y - 60 * s, 10 * s, 60 * s);
+    var greens = tr.hue > 0.5 ? ['#2f8f4e', '#3fae5f', '#62c97b'] : ['#2b7d44', '#46a85c', '#7bd389'];
+    for (var k = 0; k < 3; k++) {
+      ctx.fillStyle = greens[k];
+      ctx.beginPath(); ctx.arc(x + sway + (k - 1) * 14 * s, y - 75 * s - k * 12 * s, (34 - k * 6) * s, 0, Math.PI * 2); ctx.fill();
+    }
+    if (q >= 2) { ctx.fillStyle = 'rgba(255,255,220,.25)'; ctx.beginPath(); ctx.arc(x + sway + 10 * s, y - 100 * s, 14 * s, 0, Math.PI * 2); ctx.fill(); }
+  }
+  function meadow() {
+    var g = ctx.createLinearGradient(0, H * 0.74, 0, H); g.addColorStop(0, '#6cc56b'); g.addColorStop(1, '#3c9a4a');
+    ctx.fillStyle = g; ctx.fillRect(0, H * 0.76, W, H * 0.24);
+    flowers.forEach(function (f) {
+      var sw = Math.sin(t * 1.4 + f.ph) * 2;
+      ctx.strokeStyle = '#2f7d3a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(f.x, f.y + 14); ctx.lineTo(f.x + sw, f.y); ctx.stroke();
+      flower(f.x + sw, f.y, f.r, f.c, f.ph);
+    });
+  }
+  function flower(x, y, r, c, rot) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = c;
+    for (var p = 0; p < 5; p++) { ctx.rotate(Math.PI * 2 / 5); ctx.beginPath(); ctx.ellipse ? ctx.ellipse(r * 0.9, 0, r * 0.9, r * 0.5, 0, 0, Math.PI * 2) : ctx.arc(r * 0.9, 0, r * 0.6, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  /* ---------------------------------------------------------------- bubbles that burst into flowers and fruits */
+  function newBubble() { var r = R(14, 38) * Math.max(0.8, H / 900); return { x: R(r, W - r), y: H + r, r: r, v: R(28, 60), wob: R(0, 6), end: H * R(0.1, 0.45) }; }
+  function bubble(b) {
+    var g = ctx.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.1, b.x, b.y, b.r);
+    g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(0.35, 'rgba(255,240,190,.25)'); g.addColorStop(0.85, 'rgba(255,200,90,.28)'); g.addColorStop(1, 'rgba(255,215,0,.75)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 1, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(b.x - b.r * 0.4, b.y - b.r * 0.45, b.r * 0.16, 0, Math.PI * 2); ctx.fill();
+  }
+  var FRUIT = ['orange', 'mango', 'cherry', 'strawberry', 'grape', 'apple'];
+  function burst(b) {
+    var n = q >= 3 ? 16 : q === 2 ? 10 : 6, cols = ['#ff6fa8', '#ffd23f', '#ff8a3d', '#c77dff', '#ff4d6d', '#ffffff'];
+    for (var i = 0; i < n; i++) {
+      var a = R(0, Math.PI * 2), sp = R(60, 200), fruit = i % 3 === 0;
+      bits.push({ x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, rot: R(0, 6), vr: R(-4, 4), life: R(3, 5), max: 5,
+        kind: fruit ? FRUIT[Math.floor(R(0, FRUIT.length))] : 'petal', c: cols[i % cols.length], s: R(0.8, 1.3) * Math.max(0.8, H / 900) });
+    }
+    for (var k = 0; k < 10; k++) bits.push({ x: b.x, y: b.y, vx: R(-120, 120), vy: R(-120, 120), rot: 0, vr: 0, life: 0.5, max: 0.5, kind: 'spark', c: '#fff6c4', s: 1 });
+    try { if (window.parent && window.parent !== window && window.parent.ScreenTheme && window.parent.ScreenTheme.splash) window.parent.ScreenTheme.splash(); } catch (e) { /* shown on its own: no sound */ }
+    if (bits.length > 500) bits.splice(0, bits.length - 500);
+  }
+  function drawBit(p) {
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 1.2)); ctx.translate(p.x, p.y); ctx.rotate(p.rot); var s = p.s;
+    switch (p.kind) {
+      case 'petal': flower(0, 0, 6 * s, p.c, 0); break;
+      case 'spark': ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(0, 0, 2, 0, Math.PI * 2); ctx.fill(); break;
+      case 'orange': ball('#ffa630', '#e07a00', 9 * s); leaf(0, -9 * s, s); break;
+      case 'mango': ctx.scale(1.25, 1); ball('#ffd23f', '#f08c1a', 9 * s); ctx.scale(0.8, 1); leaf(4 * s, -8 * s, s); break;
+      case 'apple': ball('#ff5a5a', '#c41d2a', 9 * s); ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -8 * s); ctx.lineTo(1, -13 * s); ctx.stroke(); leaf(3 * s, -11 * s, s); break;
+      case 'cherry': ctx.strokeStyle = '#4f7d2a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-5 * s, 0); ctx.quadraticCurveTo(0, -16 * s, 0, -16 * s); ctx.moveTo(5 * s, 2 * s); ctx.quadraticCurveTo(2, -10 * s, 0, -16 * s); ctx.stroke();
+        ctx.translate(-5 * s, 0); ball('#e8203a', '#9e0e22', 5 * s); ctx.translate(10 * s, 2 * s); ball('#e8203a', '#9e0e22', 5 * s); break;
+      case 'strawberry': ctx.fillStyle = '#ff3355'; ctx.beginPath(); ctx.moveTo(-8 * s, -4 * s); ctx.quadraticCurveTo(0, 16 * s, 8 * s, -4 * s); ctx.quadraticCurveTo(0, -8 * s, -8 * s, -4 * s); ctx.fill();
+        ctx.fillStyle = '#fff3a0'; for (var d = 0; d < 6; d++) ctx.fillRect(-4 * s + (d % 3) * 4 * s, (d < 3 ? 0 : 5) * s, 1.2, 1.2); leaf(0, -6 * s, s); break;
+      case 'grape': for (var g = 0; g < 6; g++) { ctx.save(); ctx.translate(((g % 3) - 1) * 5 * s + (g > 2 ? 2.5 * s : 0), (g > 2 ? 5 : 0) * s + (g > 4 ? 4 * s : 0)); ball('#9b59d0', '#5e2b8a', 3.6 * s); ctx.restore(); } break;
+    }
+    ctx.restore();
+  }
+  function ball(c1, c2, r) { var g = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r); g.addColorStop(0, '#fff8e0'); g.addColorStop(0.25, c1); g.addColorStop(1, c2); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); }
+  function leaf(x, y, s) { ctx.fillStyle = '#3fae5f'; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 7 * s, y - 6 * s, x + 10 * s, y - 1 * s); ctx.quadraticCurveTo(x + 5 * s, y + 2 * s, x, y); ctx.fill(); }
+
+  /* ---------------------------------------------------------------- loop */
+  function frame(ts) {
+    var dt = Math.min(0.05, Math.max(0, (ts - last) / 1000)); last = ts; t += dt;
+    avg = avg * 0.95 + dt * 1000 * 0.05;
+    if (avg > 30 && q > 1) { q--; avg = 18; } else if (avg < 15 && q < 3 && t > 5) { q++; avg = 20; }
+    sky(); hills(hillsFar, '#8fb8d8', '#6f9fc4', H * 0.42); hills(hillsNear, '#7cc47f', '#4f9d5a', H * 0.52);
+    trees.forEach(tree); river(); meadow();
+    if (!still) {
+      if (bubbles.length < (q >= 3 ? 16 : q === 2 ? 10 : 5) && Math.random() < 0.05) bubbles.push(newBubble());
+      for (var i = bubbles.length - 1; i >= 0; i--) {
+        var b = bubbles[i]; b.y -= b.v * dt; b.x += Math.sin(t * 1.5 + b.wob) * 0.4;
+        if (b.y < b.end) { burst(b); bubbles.splice(i, 1); continue; }
+        bubble(b);
+      }
+      for (var j = bits.length - 1; j >= 0; j--) {
+        var p = bits[j]; p.life -= dt; if (p.life <= 0 || p.y > H + 40) { bits.splice(j, 1); continue; }
+        p.vy += (p.kind === 'spark' ? 0 : p.kind === 'petal' ? 60 : 160) * dt; p.vx *= 0.99; p.x += p.vx * dt + (p.kind === 'petal' ? Math.sin(t * 3 + j) * 0.6 : 0); p.y += p.vy * dt; p.rot += p.vr * dt;
+        drawBit(p);
+      }
+    } else { bubbles.forEach(bubble); }
+    if (q >= 3) { var vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, H); vg.addColorStop(0, 'rgba(255,255,255,0)'); vg.addColorStop(1, 'rgba(20,60,40,.18)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
+    if (!still) window.requestAnimationFrame(frame);
+  }
+  size(); window.addEventListener('resize', size);
+  if (still) { for (var k = 0; k < 8; k++) { var b0 = newBubble(); b0.y = H * R(0.3, 0.9); bubbles.push(b0); } frame(16); }
+  else window.requestAnimationFrame(function (ts) { last = ts; frame(ts); });
+})();
+</script>
+</body></html>

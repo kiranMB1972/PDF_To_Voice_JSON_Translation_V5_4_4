@@ -1,0 +1,137 @@
+/* V5 - appearance only. Nothing here changes what a button does.
+   1. top bar: slimmer "Screen" / "Check voices" buttons, a game-icons drop-down
+   2. "Style" + the three JSON buttons on one row (the buttons use the space that was empty beside Style)
+   3. the three buttons beside "Analyze" turn gold one after the other (soft left-to-right wipe) once Analyze is clicked
+   4. "School Login" bookmark + sliding door; the translation blocks converge slightly while the door is open
+   5. no browser scroll bar strip behind the right edge (the nature / chosen background reaches the edge); thin scroll marker instead
+   6. floating message window
+   7. slimmer WebNine footer (half an inch less) */
+
+/* ---------- 1. top bar ---------- */
+.gamesbox { gap: 6px; }
+.gamesbox .vd-top, .gamesbox #stOpen { padding: 4px 10px; font-size: .8rem; line-height: 1.35; border-width: 2px; }
+.gamesbox select#gamesSel { width: auto; max-width: none; padding: 4px 8px; font-size: .95rem; letter-spacing: .12em; line-height: 1.35; text-align: center; }
+.gamesbox select#gamesSel option, .gamesbox select#gamesSel optgroup { letter-spacing: normal; font-size: .9rem; }
+
+/* ---------- 2. Style + the JSON buttons on one row ---------- */
+.toolgrid .style-json-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; min-width: 0; }
+.style-json-row > label { flex: 0 0 150px; min-width: 0; }
+.style-json-row .json-actions { flex: 1 1 360px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px 8px; margin: 0; min-width: 0; }
+.style-json-row .json-actions button { flex: 1 1 0; min-width: 0; padding: 6px 8px; font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.style-json-row .json-actions button#pretransBtn { flex-grow: 1.6; }
+.style-json-row .json-actions > span { flex: 1 0 100%; }
+.style-json-row .json-actions > span:empty { display: none; }
+body.msgwin-on #jsonProgress, body.msgwin-on #bgProgress { display: none; }       /* their text lives in the message window now */
+@media (max-width: 760px) { .style-json-row > label { flex-basis: 100%; } }
+
+/* the tool grid: six lists still fit on one row while the door is open and the blocks have converged */
+.toolgrid { grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); }
+/* ---------- 3. Analyze -> the three buttons beside it turn gold, left to right, one after the other ---------- */
+#analyzeRow #engineChip, #analyzeRow #wbLink, #analyzeRow #selfTestBtn {
+  position: relative; isolation: isolate; overflow: hidden; display: inline-block; margin: 0;
+  padding: 6px 10px; font: bold .76rem Georgia, 'Segoe UI', sans-serif; line-height: 1.3; white-space: nowrap; min-width: 0; border-radius: 8px; text-decoration: none; cursor: pointer;
+  transition: color .5s ease, border-color .5s ease, box-shadow .6s ease; }
+#analyzeRow { flex-wrap: nowrap; }
+#analyzeRow input[type=file] { flex: 1 1 120px; min-width: 110px; max-width: 270px; }
+#analyzeRow #engineChip, #analyzeRow #wbLink, #analyzeRow #selfTestBtn, #analyzeRow #analyzeBtn { flex: 0 0 auto; }
+@media (max-width: 900px) { #analyzeRow { flex-wrap: wrap; } }
+#analyzeRow #wbLink { color: #ffd700; border: 1px solid var(--gold-deep); }
+#analyzeRow #selfTestBtn { margin-left: 0; }
+#analyzeRow #engineChip::before, #analyzeRow #wbLink::before, #analyzeRow #selfTestBtn::before {
+  content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(#ffe45c, #d9a800);
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 40%, transparent 62%); mask-image: linear-gradient(90deg, #000 0, #000 40%, transparent 62%);
+  -webkit-mask-size: 260% 100%; mask-size: 260% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: 100% 0; mask-position: 100% 0;
+  transition: -webkit-mask-position 1.4s ease-in-out, mask-position 1.4s ease-in-out; }
+/* the dissolve starts on the left button; each next button starts when the one before is (almost) gold */
+#analyzeRow.seq-run #engineChip::before { transition-delay: 0s; }
+#analyzeRow.seq-run #wbLink::before { transition-delay: 1.25s; }
+#analyzeRow.seq-run #selfTestBtn::before { transition-delay: 2.5s; }
+#analyzeRow.seq-run #engineChip::before, #analyzeRow.seq-run #wbLink::before, #analyzeRow.seq-run #selfTestBtn::before {
+  -webkit-mask-position: 0 0; mask-position: 0 0; }
+/* the final look = the Prev / Play buttons: solid gold, dark text, raised 3D edge */
+#analyzeRow.seq-run #engineChip, #analyzeRow.seq-run #wbLink, #analyzeRow.seq-run #selfTestBtn {
+  color: #4a3200 !important; border-color: #ffe9a0 !important; text-shadow: 0 1px 0 rgba(255,255,255,.35); background-color: transparent;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(90,55,0,.35), 0 4px 0 rgba(120,80,0,.55), 0 7px 12px rgba(6,35,70,.55) !important; }
+#analyzeRow.seq-run #engineChip.down { color: #7a1d00 !important; }
+#analyzeRow.seq-run #engineChip { transition-delay: .55s; }
+#analyzeRow.seq-run #wbLink { transition-delay: 1.8s; }
+#analyzeRow.seq-run #selfTestBtn { transition-delay: 3.05s; }
+#analyzeRow.seq-run #engineChip:hover, #analyzeRow.seq-run #wbLink:hover, #analyzeRow.seq-run #selfTestBtn:hover { transform: translateY(-1px); transition-delay: 0s; }
+#analyzeRow.seq-run #engineChip:active, #analyzeRow.seq-run #wbLink:active, #analyzeRow.seq-run #selfTestBtn:active { transform: translateY(3px); }
+@media (prefers-reduced-motion: reduce) { #analyzeRow #engineChip::before, #analyzeRow #wbLink::before, #analyzeRow #selfTestBtn::before { transition: none !important; }
+  #analyzeRow.seq-run #engineChip, #analyzeRow.seq-run #wbLink, #analyzeRow.seq-run #selfTestBtn { transition-delay: 0s !important; } }
+
+/* ---------- 4. School Login: bookmark + sliding door ---------- */
+:root { --door-w: min(440px, 38vw); --door-p: 0; }
+@media (max-width: 1100px) { :root { --door-w: min(94vw, 440px); } }
+#schoolPanel.right-dock.school {
+  position: fixed; top: var(--topbar-h, 72px); right: 0; bottom: 0; z-index: 40; display: block; flex: none; width: var(--door-w); box-sizing: border-box;
+  padding: 0; overflow: visible;
+  background: linear-gradient(180deg, rgba(11,58,104,.66), rgba(23,96,159,.62)); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  border-left: 3px solid var(--gold); box-shadow: -14px 0 28px rgba(8,14,40,.4);
+  -webkit-transform: translateX(calc((1 - var(--door-p, 0)) * 100%)); transform: translateX(calc((1 - var(--door-p, 0)) * 100%)); will-change: transform; }
+#schoolPanel .door-scroll { height: 100%; box-sizing: border-box; padding: 12px 14px 34px 14px; overflow-y: auto; overflow-x: hidden; }
+html:not(.door-open) #schoolPanel.right-dock.school { box-shadow: none; }
+html:not(.door-open) #schoolBody, html:not(.door-open) #schoolNotice { visibility: hidden; }           /* a shut door is not reachable with the Tab key */
+#schoolPanel .sp { margin-right: 0; }
+body.kid #schoolPanel { display: none !important; }
+
+/* the bookmark: a gold ribbon with a stitched top and a swallow-tail, sewn onto the left edge of the door */
+.bm-wrap { position: absolute; left: -43px; top: 96px; width: 40px; height: 176px; -webkit-filter: drop-shadow(-3px 4px 4px rgba(8,14,40,.5)); filter: drop-shadow(-3px 4px 4px rgba(8,14,40,.5)); }
+.school-tab { display: block; position: relative; width: 40px; height: 176px; padding: 0; border: 0; border-radius: 0; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none;
+  background: linear-gradient(90deg, #c79200 0%, #ffe45c 38%, #ffd21f 62%, #c79200 100%); color: #4a3200;
+  -webkit-clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 16px), 0 100%); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 16px), 0 100%);
+  box-shadow: none !important; transition: none; }
+.school-tab:active, body.door-drag .school-tab { cursor: grabbing; }
+.school-tab:hover { filter: brightness(1.07); transform: none !important; }
+.school-tab:focus { outline: none; }
+.school-tab:focus-visible .bm-text { outline: 2px dashed #4a3200; outline-offset: 2px; }
+.school-tab .bm-cap { position: absolute; left: 0; right: 0; top: 0; height: 12px; background: linear-gradient(#a87800, #d9a800); border-bottom: 2px dashed rgba(255,244,190,.85); box-sizing: border-box; }
+.school-tab .bm-text { position: absolute; left: 0; right: 0; top: 18px; bottom: 22px; display: flex; align-items: center; justify-content: center;
+  -webkit-writing-mode: vertical-rl; writing-mode: vertical-rl; -webkit-transform: rotate(180deg); transform: rotate(180deg);
+  font: 800 .9rem Georgia, 'Segoe UI', serif; letter-spacing: 1.5px; white-space: nowrap; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+@media (max-width: 760px) { .bm-wrap { top: 70px; } }
+
+/* the translation blocks converge slightly (smoothly, with the door) so the open door has room */
+.page { padding-right: calc(var(--door-w) * var(--door-p, 0)); }
+.shell { max-width: calc(1000px - 120px * var(--door-p, 0)); }
+@media (max-width: 1100px) { .page { padding-right: 0; } .shell { max-width: none; } }
+
+/* ---------- 5. nothing behind the right edge: no scroll bar strip (it was painted with the plain page colour, not with the nature scene) ---------- */
+html { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
+#scrollMark { position: fixed; right: 3px; top: 0; width: 5px; height: 40px; border-radius: 3px; z-index: 38; pointer-events: none; opacity: 0; transition: opacity .35s ease;
+  background: linear-gradient(#ffe45c, #d9a800); box-shadow: 0 0 4px rgba(6,35,70,.55); }
+#scrollMark.on { opacity: .85; }
+@media print { #scrollMark { display: none !important; } }
+
+/* ---------- 6. floating message window ---------- */
+#msgWin { position: fixed; z-index: 36; right: calc(var(--door-w) * var(--door-p, 0) + 58px); top: calc(var(--topbar-h, 72px) + 12px); width: 270px; max-width: calc(100vw - 24px); box-sizing: border-box; color: #e6f2ff; font: .82rem 'Segoe UI', system-ui, Arial, sans-serif;
+  background: rgba(11,58,104,.9); border: 2px solid var(--gold); border-radius: 14px; box-shadow: 0 10px 26px rgba(6,35,70,.55), inset 0 0 0 1px rgba(255,255,255,.18); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+#msgWin[hidden], #msgChip[hidden] { display: none !important; }
+#msgWin .mw-bar { display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; cursor: move; touch-action: none; -webkit-user-select: none; user-select: none;
+  background: linear-gradient(#ffe45c, #d9a800); color: #4a3200; font-weight: 800; border-radius: 11px 11px 0 0; }
+#msgWin .mw-bar b { flex: 1; letter-spacing: .5px; }
+#msgWin .mw-count { background: #4a3200; color: #ffe45c; border-radius: 999px; padding: 0 7px; font-size: .72rem; font-weight: 700; }
+#msgWin .mw-btn { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid rgba(74,50,0,.55); background: rgba(255,255,255,.55); color: #4a3200; font-size: .8rem; line-height: 1; box-shadow: none !important; cursor: pointer; }
+#msgWin .mw-list { list-style: none; margin: 0; padding: 6px; max-height: min(52vh, 420px); overflow-y: auto; display: grid; gap: 5px; }
+#msgWin .mw-row { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 9px; background: rgba(255,255,255,.1); border-left: 4px solid #8fd0ff; animation: mwIn .35s ease both; word-break: break-word; }
+#msgWin .mw-row.ok { border-left-color: #6ee7a0; } #msgWin .mw-row.warn { border-left-color: #ffc266; } #msgWin .mw-row.err { border-left-color: #ff8fa3; } #msgWin .mw-row.act { border-left-color: #ffd700; background: rgba(255,215,0,.14); }
+#msgWin .mw-ico { flex: none; font-size: 1.05rem; line-height: 1.2; }
+#msgWin .mw-main { flex: 1; min-width: 0; }
+#msgWin .mw-src { display: flex; justify-content: space-between; gap: 8px; font-size: .68rem; letter-spacing: .6px; text-transform: uppercase; color: #ffe9ad; }
+#msgWin .mw-txt { margin-top: 1px; line-height: 1.35; color: #f3f9ff; }
+#msgWin .mw-empty { padding: 8px 10px; color: #bcd9f5; font-style: italic; }
+#msgChip { position: fixed; z-index: 36; right: calc(var(--door-w) * var(--door-p, 0) + 58px); top: calc(var(--topbar-h, 72px) + 12px); padding: 5px 12px; border-radius: 999px; border: 2px solid #fff; background: linear-gradient(#ffe45c, #d9a800); color: #4a3200; font: bold .8rem Georgia, serif; cursor: pointer; }
+#msgChip.unread::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #d6293e; box-shadow: 0 0 6px #ff6b6b; }
+@keyframes mwIn { from { opacity: 0; transform: translateX(14px); } }
+@media (max-width: 900px) { #msgWin, #msgChip { right: 10px; } #msgWin { width: min(310px, calc(100vw - 20px)); } }
+@media (prefers-reduced-motion: reduce) { #msgWin .mw-row { animation: none; } }
+@media print { #msgWin, #msgChip { display: none !important; } }
+body.kid #msgWin, body.kid #msgChip { display: none !important; }
+
+/* ---------- the floating error / notice card sits at the TOP right (it used to open at the bottom right); the message window steps left while it is showing ---------- */
+.notice.vx { top: calc(var(--topbar-h, 72px) + 12px); bottom: auto !important; right: 62px; max-height: calc(100vh - var(--topbar-h, 72px) - 28px); }
+body.notice-up #msgWin, body.notice-up #msgChip { display: none; }          /* the card already says it; the message window comes back when the card is dismissed */

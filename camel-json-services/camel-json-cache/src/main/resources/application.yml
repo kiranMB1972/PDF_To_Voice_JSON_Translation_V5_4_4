@@ -1,0 +1,14 @@
+# V5.0.1 - camel-json-cache: translated pages in memory, for "Translate JSON & speak" / "Translate all pages in background" only
+server:
+  port: ${PORT:8101}
+spring:
+  application:
+    name: camel-json-cache
+  jmx:
+    enabled: false
+camel:
+  springboot:
+    name: camel-json-cache
+    main-run-controller: true
+cache:
+  max-entries: ${CAMEL_JSON_CACHE_MAX:6000}

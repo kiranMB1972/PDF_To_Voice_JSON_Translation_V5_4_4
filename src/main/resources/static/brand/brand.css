@@ -1,0 +1,34 @@
+/* V4.4.4.5 - WebNine Technology branding on every screen: the logo and the address banner are cut out (no black, no dark plate - the screen's own sky blue shows through)
+   and stand on the screen like a 3D carved sticker (light edge top-left, shadow bottom-right). Only images and shadows: nothing here moves or changes the tools. */
+.wn-carve {
+  -webkit-filter: drop-shadow(-1px -1px 0 rgba(255,255,255,.45)) drop-shadow(2px 2px 0 rgba(6,35,70,.75)) drop-shadow(4px 6px 6px rgba(6,35,70,.45));
+          filter: drop-shadow(-1px -1px 0 rgba(255,255,255,.45)) drop-shadow(2px 2px 0 rgba(6,35,70,.75)) drop-shadow(4px 6px 6px rgba(6,35,70,.45));
+}
+.wn-logo { display:block; height:auto; pointer-events:none; -webkit-user-select:none; user-select:none; }
+/* main screen: the logo sits at the right end of the title line */
+.wn-has-logo { position:relative; padding-right:130px; min-height:112px; }
+.wn-has-logo > .wn-logo { position:absolute; right:4px; top:50%; width:100px; -webkit-transform:translateY(-50%); transform:translateY(-50%); }
+/* screens without a title line: a small sticker in the top right corner that never takes a click */
+.wn-corner { position:absolute; top:6px; right:14px; z-index:1; pointer-events:none; }
+.wn-corner > .wn-logo { width:82px; }
+/* footer: the address banner on the screen's own colour - a soft sky-blue band (never black) keeps the white text readable on light screens too */
+/* V4.4.4.4.2: the logo in the top bar, beside "Check voices" (main screen) */
+[data-wn-logo-top] { display:inline-flex; align-items:center; }
+.wn-logo.wn-logo-top { width:auto; height:58px; margin:-6px 4px -6px 0; }
+/* V5: the footer panel is half an inch (48px) LOWER IN HEIGHT than before (it was about 100px high: padding 4+6, border 2, banner 88px; now 52px: padding 2+3, border 1, banner 46px)
+   so it no longer covers the water at the bottom of the nature screen; its band is also more see-through so the scene shows through it. */
+.wn-footer { clear:both; display:block; margin:76px 0 0; padding:2px 12px 3px; text-align:center; height:52px; box-sizing:border-box; overflow:hidden;
+  background:linear-gradient(180deg, rgba(23,96,159,.28) 0%, rgba(23,96,159,.5) 50%, rgba(11,58,104,.62) 100%); border-top:1px solid rgba(255,215,0,.55); }
+.wn-footer img { display:inline-block; width:auto; height:46px; max-width:100%; }
+/* full-window arcade games: the footer is pinned under the playfield (games/common.js makes the playfield that much shorter, so nothing of the game is covered);
+   touch buttons (z-index 5) stay above it; the logo is a small corner sticker that never takes a touch */
+.wn-game .wn-footer { position:fixed; left:0; right:0; bottom:0; height:64px; margin:0; padding:4px 8px; z-index:4; pointer-events:none; overflow:hidden; }
+.wn-game .wn-footer img { width:auto; height:54px; max-width:96%; }
+.wn-game .wn-corner { position:fixed; z-index:4; top:6px; right:10px; }
+.wn-game .wn-corner > .wn-logo { width:58px; }
+@media (max-width: 900px) {
+  .wn-has-logo { padding-right:0; min-height:0; }
+  .wn-has-logo > .wn-logo { position:static; width:96px; margin:6px 0 0; -webkit-transform:none; transform:none; }
+  .wn-corner > .wn-logo { width:58px; }
+}
+@media print { .wn-footer { background:none; } }

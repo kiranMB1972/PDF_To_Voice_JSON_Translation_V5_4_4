@@ -1,0 +1,95 @@
+{
+  "exchanges": [
+    {
+      "name": "lang.exchange",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "lang.dlx",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "lang.ocr",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "lang.dlx",
+        "x-dead-letter-routing-key": "lang.dead"
+      }
+    },
+    {
+      "name": "lang.spell",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "lang.dlx",
+        "x-dead-letter-routing-key": "lang.dead"
+      }
+    },
+    {
+      "name": "lang.proofread",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "lang.dlx",
+        "x-dead-letter-routing-key": "lang.dead"
+      }
+    },
+    {
+      "name": "lang.dead",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "lang.exchange",
+      "vhost": "/",
+      "destination": "lang.ocr",
+      "destination_type": "queue",
+      "routing_key": "lang.ocr",
+      "arguments": {}
+    },
+    {
+      "source": "lang.exchange",
+      "vhost": "/",
+      "destination": "lang.spell",
+      "destination_type": "queue",
+      "routing_key": "lang.spell",
+      "arguments": {}
+    },
+    {
+      "source": "lang.exchange",
+      "vhost": "/",
+      "destination": "lang.proofread",
+      "destination_type": "queue",
+      "routing_key": "lang.proofread",
+      "arguments": {}
+    },
+    {
+      "source": "lang.dlx",
+      "vhost": "/",
+      "destination": "lang.dead",
+      "destination_type": "queue",
+      "routing_key": "lang.dead",
+      "arguments": {}
+    }
+  ]
+}

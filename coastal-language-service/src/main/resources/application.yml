@@ -1,0 +1,68 @@
+server:
+  port: ${COASTAL_PORT:8097}
+  shutdown: graceful
+
+spring:
+  application:
+    name: coastal-language-service
+  threads:
+    virtual:
+      enabled: true
+  # Spring AI (Ollama starter): the local AI engine of the translation chain (Tulu, Sanskrit, Konkani ... and any pair as the last resort).
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://127.0.0.1:11434}
+      chat:
+        options:
+          model: ${OLLAMA_MODEL:llama3.1}
+          temperature: 0.2
+      init:
+        pull-model-strategy: never        # never download a model by itself at start-up
+    retry:                                # the default (10 tries, minutes of waiting) would freeze a page when Ollama is not running
+      max-attempts: 2
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+        max-interval: 5s
+  http:
+    client:
+      read-timeout: 5m                    # a page on a local model can take minutes
+  # Keys: the SAME private file the main application reads (config/cloud-secret.properties). The service starts from its own folder, so both places are tried.
+  config:
+    import: optional:file:./config/cloud-secret.properties,optional:file:../config/cloud-secret.properties
+
+# Translation engines. An engine without a key is simply skipped; the page says what to set when NO engine can serve a language.
+sarvam:
+  api-key: ${SARVAM_API_KEY:}                  # Sanskrit + Konkani (Sarvam-Translate covers all 22 scheduled languages)
+cloud:
+  azure:
+    key: ${AZURE_TRANSLATOR_KEY:}              # Arabic, Persian, Konkani (gom)
+    region: ${AZURE_TRANSLATOR_REGION:}
+    endpoint: https://api.cognitive.microsofttranslator.com
+  sarvam:
+    base-url: https://api.sarvam.ai
+    translate-model: sarvam-translate:v1
+
+coastal:
+  max-text-chars: 60000
+  spring-ai:
+    version: 1.1.7                        # same as <spring-ai.version> in pom.xml; shown on the status page and the home page
+  batch:
+    max-parallel: 6                       # engine calls in flight at the same time (a provider's rate limit)
+    max-pages: 500
+    timeout-ms: 900000
+  google:
+    api-key: ${GOOGLE_TRANSLATE_API_KEY:${GOOGLE_API_KEY:}}      # Cloud Translation Basic (v2): Arabic, Persian, Sanskrit, Konkani (+ Tulu when the API lists it)
+    base-url: https://translation.googleapis.com/language/translate/v2
+  ollama:
+    use-spring-ai: true                        # false = Ollama's plain HTTP API instead of Spring AI's ChatClient
+    enabled: ${COASTAL_OLLAMA_ENABLED:true}    # last resort for Tulu; results are marked experimental
+    base-url: ${OLLAMA_BASE_URL:http://127.0.0.1:11434}
+    model: ${OLLAMA_MODEL:llama3.1}
+  custom:
+    url: ${COASTAL_TULU_NMT_URL:}              # your own Tulu translation service: POST {text,source,target} -> {translation}
+    languages: tcy
+
+logging:
+  level:
+    com.org.coastal: INFO

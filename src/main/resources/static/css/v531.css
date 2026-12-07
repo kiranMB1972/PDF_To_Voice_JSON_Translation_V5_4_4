@@ -1,0 +1,32 @@
+/* V5.3.1 - NEW file (loads last). Looks / hit areas only.
+   1. Volume bar: a wider invisible grab area around the thin track, so the bar is easy to hit with a mouse or a finger */
+#wnVol .trk:before { content: ""; position: absolute; left: -14px; right: -14px; top: -8px; bottom: -8px; }
+
+/* 2. "Read N junk pages by picture": on the top line with the JSON buttons; never changes size or blinks while pages are being read */
+#jsonActions .ocr-top { display: inline-flex; align-items: center; vertical-align: middle; }
+#jsonActions .ocr-top button { white-space: nowrap; }
+
+/* 3. confetti of an exception: one LETTER per slip (E-X-C-E-P-T-I-O-N) */
+.wn-confetti i.ch { width: auto; height: auto; border-radius: 0; background: none !important; font: 800 16px/1 "Segoe UI", Arial, sans-serif; text-shadow: 0 1px 0 rgba(0,0,0,.55), 0 0 6px currentColor; }
+/* a panel that is leaving swells and fades while its confetti flies (information / warning / exception cards) */
+.wn-flash.out { animation: wnFlashBang .32s ease-out both; }
+@keyframes wnFlashBang { 0% { opacity: 1; transform: scale(1); } 40% { opacity: 1; transform: scale(1.08); } 100% { opacity: 0; transform: scale(1.22); } }
+#notice.wn-bang { animation: wnFlashBang .32s ease-out both; }
+
+/* 4. Games V1.0 (js/v531-games.js) */
+.gv-open { margin-left: 6px; padding: 6px 12px; border-radius: 16px; border: 1px solid #ffd700; background: linear-gradient(#ffe27a, #e0a800); color: #3a2600; font: 700 14px "Segoe UI", Arial, sans-serif; cursor: pointer; white-space: nowrap; }
+#gv-modal { position: fixed; inset: 0; z-index: 99990; display: flex; align-items: center; justify-content: center; background: rgba(0,10,30,.62); }
+#gv-modal[hidden] { display: none; }
+#gv-card { width: min(540px, 94vw); max-height: 92vh; overflow: auto; border-radius: 16px; background: linear-gradient(#17407a, #0b2347); border: 2px solid #ffd700; box-shadow: 0 12px 40px rgba(0,0,0,.6); color: #fff; font-family: "Segoe UI", Arial, sans-serif; }
+.gv-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #0b2347; border-bottom: 1px solid #ffd70055; } .gv-bar b { flex: 1; color: #ffd700; font-size: 18px; }
+.gv-btn { padding: 5px 12px; border-radius: 12px; border: 1px solid #ffd700; background: #ffd700; color: #3a2600; font-weight: 700; cursor: pointer; }
+.gv-body { padding: 16px; text-align: center; } .gv-hint { margin: 4px 0 12px; color: #cfe0ff; font-size: 15px; }
+.gv-menu { display: grid; gap: 10px; } .gv-tile { padding: 12px; border-radius: 12px; border: 1px solid #ffd70088; background: #1c4f96; color: #fff; cursor: pointer; text-align: left; } .gv-tile b { display: block; font-size: 17px; color: #ffd700; } .gv-tile span { font-size: 13px; color: #cfe0ff; }
+.gv-tile:hover, .gv-open:hover { filter: brightness(1.12); }
+.gv-sent { font-size: 20px; margin: 6px 0 14px; letter-spacing: .3px; } .gv-ok { color: #6dff9a; }
+.gv-track { position: relative; height: 38px; margin-bottom: 12px; border-radius: 19px; background: #0b2347; border: 1px dashed #ffd70099; } .gv-car { position: absolute; top: 2px; left: 0; font-size: 26px; transition: left .12s linear; }
+.gv-in { width: 92%; padding: 10px; font-size: 18px; border-radius: 10px; border: 2px solid #ffd700; background: #fff; color: #111; } .gv-in.bad { border-color: #ff5b5b; background: #ffeaea; }
+.gv-cv { max-width: 100%; border-radius: 10px; border: 1px solid #ffd70088; touch-action: none; }
+.gv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .gv-card2 { height: 70px; font-size: 32px; border-radius: 12px; border: 1px solid #ffd70088; background: #1c4f96; color: #ffd700; cursor: pointer; } .gv-card2.on { background: #fff; color: #111; }
+.gv-over { margin-top: 14px; } .gv-stars { font-size: 38px; color: #ffd700; letter-spacing: 6px; } .gv-over b { display: block; margin: 6px 0 12px; font-size: 18px; }
+body.gv-open #gv-card { animation: gvPop .22s ease-out both; } @keyframes gvPop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }

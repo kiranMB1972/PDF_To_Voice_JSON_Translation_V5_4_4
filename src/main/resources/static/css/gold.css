@@ -1,0 +1,253 @@
+/* Dark-sky-blue + gold theme. No black anywhere: the deepest colour is a dark sky blue. */
+:root { --gold:#ffd700; --gold-deep:#d9a800; --sky-1:#0b3a68; --sky-2:#17609f; --sky-3:#3b8fd9; --panel:rgba(255,255,255,.11); --panel-solid:#14508a; --ink:#f3f9ff; --muted:#bcd9f5; }
+* { box-sizing: border-box; }
+html { background: var(--sky-1); }
+body { margin:0; font-family: Georgia, 'Segoe UI', sans-serif; color: var(--ink); min-height: 100vh;
+       background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 45%, var(--sky-3) 100%) fixed; }
+.topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display:flex; justify-content: space-between; align-items: center; gap: 12px;
+          padding: 8px 14px; background: linear-gradient(180deg, rgba(11,58,104,.96), rgba(23,96,159,.9)); border-bottom: 2px solid var(--gold); box-shadow: 0 4px 16px rgba(8,40,76,.45); }
+.hud { display:flex; align-items:center; gap: 10px; }
+.compass { position: relative; width: 58px; height: 58px; cursor: pointer; flex: none; }
+.compass svg { width: 58px; height: 58px; display:block; }
+.compass .rose { transform-origin: 50% 50%; transition: transform .12s linear; }
+.hud-text { line-height: 1.25; }
+#clock { font: bold 1.05rem 'Courier New', monospace; color: var(--gold); letter-spacing: .04em; text-shadow: 0 1px 0 #8a6508; }
+#compassText { font-size: .74rem; color: var(--muted); }
+.sun-text { font-size: .68rem; color: var(--gold); }
+.compass.live { box-shadow: 0 0 10px rgba(110,231,160,.8); border-radius: 50%; }
+.gamesbox { display:flex; align-items:center; gap: 8px; }
+.gamesbox select { max-width: 240px; font-weight: bold; color: #4a3200; background: linear-gradient(#ffe45c, #d9a800); border: 2px solid #fff; border-radius: 999px; padding: 8px 12px; }
+.page { display:flex; align-items:flex-start; gap:16px; }
+/* Everything is LEFT-aligned; the empty .right-dock keeps the right-hand side of the screen free for future tools. */
+.shell { flex: 0 1 1000px; min-width: 0; margin: 0; padding: var(--topbar-h, 72px) 16px 40px 16px; text-align: left; }   /* V4.4.1: real top-bar height */
+.right-dock { flex: 1 1 0; min-width: 0; padding-top: var(--topbar-h, 72px); }
+.right-dock:empty { display: none; }
+.gold-3d { color: var(--gold); margin: 2px 0; text-align: left; font-size: clamp(1.1rem, 2.4vw, 1.5rem);
+           text-shadow: 1px 1px 0 #b8860b, 2px 2px 0 #8a6508, 3px 3px 0 #6b4f06, 4px 5px 8px rgba(10,47,85,.7); }
+.sub { text-align:left; color: var(--muted); margin: 0 0 6px; font-size:.85rem; }
+h2 { color: var(--gold); font-size: 1.05rem; margin: 18px 0 6px; }
+.panel, .player { background: var(--panel); border: 1px solid var(--gold-deep); border-radius: 12px; padding: 8px 12px; margin: 8px 0; backdrop-filter: blur(2px); }
+.player { position: sticky; top: 70px; z-index: 5; border-color: var(--gold); background: rgba(16,80,138,.92); box-shadow: 0 6px 24px rgba(8,40,76,.5); }
+.row { display:flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 6px 0; }
+.row.between { justify-content: space-between; }
+label { display:grid; gap:3px; font-size:.82rem; color: var(--muted); }
+select, input[type=file] { background: var(--panel-solid); color: var(--ink); border:1px solid var(--gold-deep); border-radius:8px; padding:8px; }
+button { background: linear-gradient(#ffe45c, var(--gold-deep)); color:#4a3200; font-weight:bold; padding:10px 16px; border-radius:8px; border:0; cursor:pointer; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+button.ghost { background: transparent; color: var(--gold); border: 1px solid var(--gold-deep); }
+input[type=range] { width:100%; accent-color: var(--gold); }
+.tiny { font-size:.78rem; color: var(--muted); }
+.json-pretty { background: #0f4476; padding:14px; border-radius:8px; max-height:300px; overflow:auto; white-space:pre-wrap; margin:0; border:1px solid #2f77b8; color: var(--ink); }
+.gold-highlight { border:2px solid var(--gold); background: rgba(255,215,0,.12); box-shadow: 0 0 20px rgba(255,215,0,.35); border-radius:8px; padding:14px; line-height:1.7; min-height: 90px; white-space: pre-wrap; }
+.gold-highlight .chunk.now { background: var(--gold); color:#2a2000; border-radius:4px; padding:1px 3px; }
+.gold-highlight .muted { color: var(--muted); font-style: italic; }
+.chip { font-size:.78rem; padding:4px 10px; border-radius:999px; border:1px solid #7fb4e6; color: var(--muted); }
+.chip.up { border-color:#6ee7a0; color:#c9f7da; } .chip.down { border-color:#ffc266; color:#ffe2b0; }
+.pagelinks { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.pagelinks button { padding:4px 10px; font-size:.8rem; background: var(--panel-solid); color: var(--gold); border:1px solid var(--gold-deep); }
+.pagelinks button.cur { background: var(--gold); color:#2a2000; } .pagelinks button.dim { opacity:.5; }
+.two { display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } #clock { font-size: .9rem; } .shell { padding-top: 96px; } }
+.notice { border:3px solid; border-radius:14px; padding:14px 16px; margin:12px 0; display:flex; gap:14px; align-items:flex-start; animation: pop .25s ease both; }
+.notice[hidden] { display:none; }
+.notice.error { background:#7d2f45; border-color:#ff8fa3; } .notice.warning { background:#7a5a14; border-color:#ffd166; } .notice.info { background:#14598f; border-color:#8fd0ff; }
+.notice .ico { font-size: 2.6rem; line-height:1; } .notice h3 { margin:0 0 4px; color:#fff; } .notice p { margin:4px 0; color:#f3f9ff; }
+.notice .ref { font-size:.74rem; color:#d6e8fa; }
+@keyframes pop { from { transform: scale(.97); opacity:0 } to { transform:none; opacity:1 } }
+/* pop-out game window */
+/* V4.4.1: the game uses (almost) the whole window, its buttons always stay on screen, and Full screen / Esc are always reachable */
+#gm-modal { position:fixed; inset:0; z-index:9500; background:rgba(10,50,95,.86); display:none; align-items:center; justify-content:center; padding:10px; }
+#gm-modal.open { display:flex; }
+#gm-box { position:relative; width:100%; height:100%; max-width:1600px; display:flex; flex-direction:column; background:var(--sky-1); border:3px solid var(--gold);
+          border-radius:14px; overflow:hidden; box-shadow:0 0 40px rgba(255,215,0,.35); }
+#gm-bar { flex:none; display:flex; align-items:center; gap:8px; padding:6px 10px; background:#0a2f55; border-bottom:2px solid var(--gold-deep); }
+#gm-title { flex:1 1 auto; min-width:0; color:var(--gold); font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#gm-bar button { padding:6px 12px; }
+#gm-box iframe { flex:1 1 auto; width:100%; min-height:0; border:0; display:block; }
+#gm-box:fullscreen { max-width:none; border:0; border-radius:0; }
+body.gm-open { overflow:hidden; }
+
+.json-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:6px 0; }
+#selfTestBtn { padding:3px 10px; font-size:.75rem; margin-left:6px; }
+
+.hud { position:relative; }
+.compass-menu { position:absolute; top:62px; left:0; z-index:60; width:280px; padding:12px 14px; border-radius:14px; background:#0f2a4a; border:2px solid var(--gold-deep); color:#e6f2ff; box-shadow:0 12px 30px rgba(8,14,40,.5); font-size:.82rem; display:grid; gap:8px; }
+.compass-menu[hidden] { display:none; }
+.compass-menu select { margin-left:6px; padding:4px 6px; border-radius:6px; }
+.compass-menu .cm-row { display:flex; gap:6px; flex-wrap:wrap; } .compass-menu button { padding:5px 9px; font-size:.74rem; }
+.compass-menu button:disabled { opacity:.45; cursor:not-allowed; }
+
+/* ---- kid mode (student screen -> Listen): the simple reader ---- */
+body.kid .gamesbox, body.kid #schoolTab, body.kid .hud, body.kid #selfTestBtn, body.kid #engineChip, body.kid .jsonbox, body.kid .panel .row:first-child, body.kid #skipInfo, body.kid #appSlots { display: none !important; }
+body.kid #playBtn { font-size: 1.5rem; padding: 14px 40px; border-radius: 999px; animation: kidpulse 1.6s ease-in-out infinite; }
+body.kid .shell { padding-top: 24px; } body.kid .gold-highlight { font-size: 1.35rem; line-height: 1.9; }
+@keyframes kidpulse { 50% { box-shadow: 0 0 0 10px rgba(255,215,0,.35); } }
+@media (prefers-reduced-motion: reduce) { body.kid #playBtn { animation: none; } }
+
+/* ---- compact layout: small tool blocks on top, the text boxes right under them, a free area for future tools ---- */
+.hero { margin: 0 0 4px; }
+.app-slots:empty { display: none; }
+.app-slots { margin: 6px 0; }
+.panel.compact .row { margin: 3px 0; }
+.toolgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));   /* V4.4.2: all six lists (Style included) fit on ONE row, so the player sits higher */ gap: 6px 10px; align-items: end; margin: 4px 0; }
+.toolgrid label { font-size: .74rem; gap: 2px; min-width: 0; }
+.toolgrid select { padding: 5px 6px; font-size: .82rem; width: 100%; min-width: 0; }
+.toolbtns { display: flex; gap: 6px; flex-wrap: wrap; }
+.toolbtns button, .panel.compact button { padding: 6px 12px; font-size: .82rem; }
+#voiceInfo { margin: 2px 0 0; }
+.player { padding: 6px 12px; }
+.player .playrow { margin: 4px 0; gap: 8px; }
+.player button { padding: 6px 14px; font-size: .85rem; }
+.player .pageno { font-weight: bold; color: var(--gold); margin-left: 6px; }
+.pagelinks { margin-top: 4px; }
+.two { gap: 10px; margin-top: 4px; }
+.two h2 { margin: 6px 0 4px; font-size: .95rem; }
+.two .gold-highlight { min-height: 240px; max-height: 52vh; overflow: auto; padding: 10px 12px; }
+.jsonbox { margin-top: 8px; }
+.jsonbox .json-actions { margin: 4px 0; }
+.jsonbox details { margin-top: 4px; }
+.jsonbox summary { cursor: pointer; color: var(--gold); font-weight: bold; font-size: .9rem; }
+.jsonbox .json-pretty { max-height: 240px; margin-top: 6px; }
+@media (max-width: 760px) { .shell { padding-top: 90px; } .two .gold-highlight { min-height: 160px; } }
+
+/* ---- a page whose text layer is junk: a calm card instead of the junk ---- */
+.ocr-card { border: 2px dashed var(--gold, #ffd23f); border-radius: 14px; padding: 12px 14px; background: rgba(255, 255, 255, .08); }
+.ocr-card .ocr-title { font-weight: bold; font-size: 1.05rem; margin-bottom: 4px; }
+.ocr-card p { margin: 4px 0 8px; }
+.ocr-card .ocr-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.ocr-card select { padding: 5px 8px; }
+
+/* V4.4 - the text follows the voice; a child who scrolls away gets a one-tap way back */
+.follow-btn { position: sticky; bottom: 8px; margin: 6px 0 0 auto; display: block; border: 0; border-radius: 999px; padding: 6px 14px;
+              background: var(--gold); color: #2a2000; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(11,58,104,.35); }
+.follow-btn[hidden] { display: none; }
+.two .gold-highlight .chunk { cursor: pointer; }
+.two .gold-highlight .chunk:hover { outline: 1px dashed var(--gold); border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .two .gold-highlight { scroll-behavior: auto; } }
+
+/* V4.4.1 - Analyze shows it is ready once a file is chosen, and that it is working while reading (it stays clickable) */
+#analyzeBtn.ready:not(.busy) { box-shadow: 0 0 0 3px rgba(255,215,0,.55); }
+#analyzeBtn.busy { opacity: .85; cursor: progress; }
+
+/* ---- V4.4.2: with "Hear sample", "Voice check" and Speed gone the tool block is one row shorter; the player (Prev / Play / Stop / Next) moves up and stays in reach ---- */
+.hero { margin: 0 0 2px; } .sub { margin: 0 0 3px; }
+.panel.compact { padding: 6px 12px; margin: 4px 0; }
+.panel.compact .row { margin: 2px 0; }
+.toolgrid { margin: 2px 0; }
+.player { margin: 4px 0; }
+@media (max-width: 760px) { .toolgrid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+
+/* ---- V4.4.2: language chips - download progress of each Edge translator model, dictionary dot, quick language switch (js/lang-packs.js) ---- */
+.lang-packs { margin: 6px 0 2px; }
+.lang-packs[hidden] { display: none; }
+.lp-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lp-all { padding: 4px 12px; font-size: .76rem; border-radius: 999px; white-space: nowrap; }
+.lp-all:disabled { opacity: 1; cursor: default; background: transparent; color: #c9f7da; border: 1px solid #6ee7a0; }
+.lp-chip { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; font-size: .82rem; font-weight: 600; border-radius: 999px;
+           background: var(--panel-solid); color: var(--ink); border: 1px solid #7fb4e6; cursor: pointer; transition: transform .15s ease, border-color .3s ease; }
+.lp-chip:hover { transform: translateY(-1px); border-color: var(--gold); }
+.lp-chip > * { position: relative; z-index: 1; }
+.lp-chip .lp-fill { position: absolute; z-index: 0; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(110,231,160,.28), rgba(110,231,160,.5)); transition: width .4s ease; }
+.lp-chip .lp-ico { font-size: .72rem; min-width: 1em; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lp-chip .lp-dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.lp-chip .lp-dot.on { background: #6ee7a0; box-shadow: 0 0 5px rgba(110,231,160,.9); } .lp-chip .lp-dot.no { background: rgba(255,255,255,.28); }
+.lp-chip.lp-ready { border-color: #6ee7a0; } .lp-chip.lp-ready .lp-ico { color: #6ee7a0; } .lp-chip.lp-ready .lp-fill { background: rgba(110,231,160,.14); }
+.lp-chip.lp-down { border-color: var(--gold); } .lp-chip.lp-down .lp-ico { color: var(--gold); }
+.lp-chip.lp-down .lp-fill { background: linear-gradient(90deg, rgba(255,215,0,.18), rgba(255,215,0,.42), rgba(255,215,0,.18)); background-size: 200% 100%; animation: lpflow 1.2s linear infinite; }
+.lp-chip.lp-wait { border-style: dashed; } .lp-chip.lp-off, .lp-chip.lp-check { opacity: .6; } .lp-chip.lp-fail { border-color: #ff8fa3; }
+.lp-chip.lp-pref { box-shadow: 0 0 0 2px rgba(255,215,0,.6); }
+.lp-line { font-size: .82rem; color: var(--gold); margin: 4px 0 0; min-height: 0; }
+.lp-line:empty { display: none; }
+@keyframes lpflow { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .lp-chip.lp-down .lp-fill { animation: none; } .lp-chip, .lp-chip .lp-fill { transition: none; } }
+
+/* ---- V4.4.3: Tulu / Sanskrit / Konkani / Arabic / Persian control bar ---- */
+.coastal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; margin: .4rem 0 .1rem; padding: .3rem .6rem; border-radius: 10px; background: rgba(255, 215, 0, .10); border: 1px solid rgba(255, 215, 0, .35); }
+.coastal-bar[hidden] { display: none; }
+.coastal-bar label { display: inline-flex; align-items: center; gap: .4rem; font-size: .9rem; }
+.coastal-bar .coastal-info { flex-basis: 100%; opacity: .85; }
+.coastal-bar .coastal-suggest { font-size: .9rem; }
+.coastal-bar .coastal-suggest button { margin-left: .4rem; }
+#origPanel[dir="rtl"], #readingPreview[dir="rtl"] { text-align: right; }
+
+/* ---- V4.4.4: version badge in gold 3D text ---- */
+.version-badge { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; align-items: baseline; margin: .1rem 0 .3rem; }
+.version-badge .gold-3d { margin: 0; font-weight: 800; letter-spacing: .06em; }
+.version-badge .vb-ver { font-size: 1.25rem; }
+.version-badge .vb-ai { font-size: .95rem; opacity: .95; }
+
+/* V4.4.4 round 2: "Voice check" beside the Entertainment Games drop-down (top right) */
+.gamesbox .vd-top { font-weight: bold; color: #4a3200; background: linear-gradient(#ffe45c, #d9a800); border: 2px solid #fff; border-radius: 999px; padding: 8px 14px; cursor: pointer; white-space: nowrap; }
+
+/* V4.4.4.3: the button to press next glows; the "all pages read" message flashes until the person acts */
+@keyframes ocrGlow { 0%,100% { box-shadow: 0 0 6px 2px rgba(255,215,0,.55); transform: scale(1); } 50% { box-shadow: 0 0 22px 9px rgba(255,235,120,.95); transform: scale(1.04); } }
+#ocrBanner .ocr-glow, #ocrBannerBtn.ocr-glow { animation: ocrGlow 1.1s ease-in-out infinite; border-color: #ffe066; color: #fff3b0; font-weight: 700; }
+@keyframes doneFlash { 0%,100% { background:#0f6b3a; box-shadow:0 0 14px 3px rgba(110,231,160,.6); } 50% { background:#12a35a; box-shadow:0 0 30px 12px rgba(160,255,200,.95); } }
+#doneBanner { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); z-index: 9400; width: min(680px, 92vw); padding: 14px 18px; border: 2px solid #ffd84a; border-radius: 14px; color: #fff; font-size: 1.05rem; line-height: 1.5; text-align: center; cursor: pointer; animation: doneFlash 1s ease-in-out infinite; }
+
+/* V4.4.4.3 update: "Check voices" is a link at the top (the voice check no longer opens by itself). vd-attn = a voice needs attention: the link glows until it is clicked. */
+.gamesbox a.vd-link { display: inline-block; text-decoration: underline; }
+.gamesbox .vd-top.vd-attn { background: linear-gradient(#ffb199, #ff6b4a); color: #3a0a00; animation: vdGlow 1.2s ease-in-out infinite alternate; }
+@keyframes vdGlow { from { box-shadow: 0 0 2px #fff; } to { box-shadow: 0 0 16px 4px #ffd700; } }
+#readingPreview .partial-trans { margin-top: 6px; opacity: .92; }
+
+/* V4.4.4.4.2: "Original - page N" in Mode Auto - the page exactly as it is in the PDF */
+.orig-page { margin:0 0 8px; }
+.orig-page img { display:block; width:100%; height:auto; background:#fff; border-radius:6px; box-shadow:0 2px 10px rgba(6,35,70,.45); }
+.orig-page-bar { margin:0 0 6px; color:#cfe6ff; }
+.orig-page-bar a, #origTag a { color:#ffd700; }
+
+/* V4.4.4.4.2 - deeper 3D buttons and drop-downs: a raised bevel (light top edge, dark bottom edge), a deeper drop shadow and a pressed-in feel.
+   Appearance only: sizes, padding and positions are unchanged, so no control moves. */
+.page button, .page .btn, .gamesbox .vd-top, .page select, .gamesbox select, .page input[type=file] {
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(90,55,0,.35), 0 4px 0 rgba(120,80,0,.55), 0 7px 12px rgba(6,35,70,.55) !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.35);
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+.page select, .gamesbox select {
+  box-shadow: inset 0 2px 4px rgba(6,35,70,.45), inset 0 -1px 0 rgba(255,255,255,.25), 0 3px 0 rgba(255,215,0,.45), 0 6px 12px rgba(6,35,70,.55) !important;
+  text-shadow: none;
+}
+.page button:hover:not(:disabled), .page .btn:hover, .gamesbox .vd-top:hover { transform: translateY(-1px); }
+.page button:active:not(:disabled), .page .btn:active, .gamesbox .vd-top:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 3px 6px rgba(90,55,0,.45), 0 1px 0 rgba(120,80,0,.55), 0 2px 4px rgba(6,35,70,.45) !important;
+}
+.page select:focus, .gamesbox select:focus { outline: 2px solid #ffd700; outline-offset: 1px; }
+
+/* V4.4.4.4.2 - Screen settings (js/screen-theme.js): classic blue (default), the nature screen with bubbles, or a plain colour */
+#stScene { position:fixed; top:0; left:0; right:0; bottom:0; z-index:-1; opacity:0; transition:opacity .9s ease; pointer-events:none; }
+#stScene.ready { opacity:1; }
+#stScene iframe { width:100%; height:100%; border:0; display:block; pointer-events:none; }
+html.st-anim body { background:transparent !important; }
+html.st-simple body { background:linear-gradient(180deg, var(--st-bg), var(--st-edge)) fixed !important; }
+html:not(.st-anim) #stScene { display:none; }
+#stSound { position:fixed; left:14px; bottom:58px; z-index:90; font:bold 13px Georgia, serif; color:#4a3200; background:linear-gradient(#ffe45c, #d9a800); border:2px solid #fff; border-radius:999px; padding:7px 13px; cursor:pointer; }
+body.st-play > #stSound { opacity:1 !important; pointer-events:auto !important; }
+#stPlay { position:fixed; left:14px; bottom:14px; z-index:90; font:bold 13px Georgia, serif; color:#4a3200; background:linear-gradient(#ffe45c, #d9a800); border:2px solid #fff; border-radius:999px; padding:7px 13px; cursor:pointer; }
+body.st-play #stScene { z-index:60; pointer-events:auto; opacity:1; }
+body.st-play #stScene iframe { pointer-events:auto; }
+body.st-play > *:not(#stScene):not(#stPlay):not(#stSound) { opacity:0 !important; pointer-events:none !important; transition:opacity .35s; }
+.gamesbox #stOpen { font-weight:bold; color:#4a3200; background:linear-gradient(#ffe45c, #d9a800); border:2px solid #fff; border-radius:999px; padding:8px 14px; cursor:pointer; white-space:nowrap; font-family:inherit; font-size:inherit; }
+#stOpen.st-float { position:fixed; top:8px; right:8px; z-index:95; }
+#stPanel { position:fixed; top:90px; right:16px; width:min(320px, calc(100vw - 24px)); z-index:120; background:rgba(11,58,104,.96); color:#e6f2ff; border:2px solid #ffd700; border-radius:16px; padding:12px 14px 14px; box-shadow:0 10px 30px rgba(6,35,70,.6); }
+#stPanel .st-bar { font-weight:bold; color:#ffd700; display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+#stPanel .st-x { background:none; border:0; color:#ffd700; font-size:18px; cursor:pointer; }
+#stPanel .st-l { display:block; margin:8px 0 4px; }
+#stPanel select { width:100%; }
+#stPanel .st-sw { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0; }
+#stPanel .st-dot { width:28px; height:28px; border-radius:50%; border:2px solid #fff; cursor:pointer; box-shadow:0 2px 4px rgba(6,35,70,.45); }
+#stPanel .st-dot.on { outline:3px solid #ffd700; outline-offset:2px; }
+#stPanel .st-note { margin-top:6px; color:#cfe6ff; }
+@media print { #stScene, #stPlay, #stOpen, #stPanel { display:none !important; } }
+
+/* V4.4.4.4.2 - Elders mode: bigger text in the two reading panels */
+body.aud-elders #origPanel, body.aud-elders #readingPreview { font-size: 1.3em; line-height: 1.55; }
+
+/* V4.4.4.4.4 - the empty vertical strip on the far right (behind the School tab) was the browser's own scrollbar track: an opaque grey bar the nature / chosen background could not reach.
+   The track is now see-through (the nature or colour background shows in it) and the thumb is a slim gold handle. Scrolling works exactly as before. */
+html { scrollbar-width: thin; scrollbar-color: rgba(255,215,0,.65) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: linear-gradient(#ffe45c, #d9a800); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }

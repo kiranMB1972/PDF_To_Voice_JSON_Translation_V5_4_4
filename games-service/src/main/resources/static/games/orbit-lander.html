@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="en"><head>
+    <link rel="icon" type="image/png" href="/brand/webnine-favicon.png?v=5.0.1"/><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"/><title>Orbit Lander</title><style>html,body{margin:0;height:100%;background:#0b3a68;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Georgia,serif}canvas{display:block}#overlay{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(10,40,85,.8);color:#ffd700;text-align:center;padding:20px;cursor:pointer}#ovTitle{font-size:clamp(24px,5vw,44px);font-weight:bold;text-shadow:2px 2px 0 #8a6508,4px 4px 10px #0a2f55}#ovText{margin-top:14px;color:#e6f2ff;max-width:640px;line-height:1.55}.tc{position:fixed;bottom:76px;display:flex;gap:10px;z-index:5}.tc.l{left:14px}.tc.r{right:14px}.tb{width:70px;height:70px;border-radius:50%;border:3px solid #ffd700;background:rgba(12,62,112,.7);color:#ffd700;font:bold 14px Georgia,serif;display:flex;align-items:center;justify-content:center}@media (hover:hover) and (pointer:fine){.tc{display:none}}</style><link rel="stylesheet" href="../brand/brand.css?v=4.4.4.4.2"/></head><body><script src="../brand/brand.js?v=4.4.4.4.2" data-wn-game></script><!-- V4.4.4.4.2: WebNine logo + footer -->
+<!-- V4.4.4.4.2 - an original space game: land a moon module softly on the glowing pads. Drawn by code, sounds by the browser (shared mute button). ES5 for old Edge. -->
+<canvas id="c"></canvas><div id="overlay"><div id="ovTitle"></div><div id="ovText"></div></div>
+<div class="tc l"><div class="tb" data-act="left">&#8634;</div><div class="tb" data-act="right">&#8635;</div></div><div class="tc r"><div class="tb" data-act="up">THRUST</div></div>
+<script src="common.js"></script>
+<script>
+(function () {
+  'use strict';
+  var R = GK.rand, C = GK.clamp, W = 800, H = 600, GRAV = 40;
+  var L, ground, pads, stars, parts, landed, round, msgT, msg;
+  function terrain() {
+    ground = []; pads = []; var n = 40, y = H * 0.75;
+    for (var i = 0; i <= n; i++) { y = C(y + R(-40, 40), H * 0.55, H - 70); ground.push({ x: i * W / n, y: y }); }
+    var used = {};
+    for (var k = 0; k < 3; k++) { var i0; do { i0 = 2 + Math.floor(R(0, n - 6)); } while (used[i0] || used[i0 + 1] || used[i0 - 1]); used[i0] = used[i0 + 1] = 1;
+      var py = Math.min(ground[i0].y, ground[i0 + 1].y); ground[i0].y = py; ground[i0 + 1].y = py; pads.push({ x0: ground[i0].x, x1: ground[i0 + 1].x, y: py, mult: [2, 3, 5][k] }); }
+  }
+  function newRound(first) {
+    W = GK.w; H = GK.h; terrain();
+    L = { x: W * R(0.2, 0.8), y: 70, vx: R(-30, 30), vy: 0, a: 0, fuel: Math.max(40, 100 - round * 8), thrust: false };
+    if (first) { stars = []; for (var i = 0; i < 140; i++) stars.push({ x: R(0, 1), y: R(0, 0.6), s: R(0.5, 2), tw: R(0, 6) }); }
+  }
+  function reset() { round = 0; landed = 0; parts = []; msg = ''; msgT = 0; newRound(true); }
+  function groundAt(x) { for (var i = 0; i < ground.length - 1; i++) { var a = ground[i], b = ground[i + 1]; if (x >= a.x && x <= b.x) return a.y + (b.y - a.y) * (x - a.x) / Math.max(1, b.x - a.x); } return H - 70; }
+  function say(t) { msg = t; msgT = 2.2; }
+  function update(dt) {
+    if (msgT > 0) { msgT -= dt; for (var m = parts.length - 1; m >= 0; m--) { var q = parts[m]; q.life -= dt; if (q.life <= 0) parts.splice(m, 1); else { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 60 * dt; } } if (msgT <= 0 && msg.indexOf('Landed') === 0) { round++; newRound(false); } return; }
+    var turn = (GK.keys.right ? 1 : 0) - (GK.keys.left ? 1 : 0);
+    if (GK.ptr.down) turn = C((GK.ptr.x - GK.w / 2) / (GK.w / 4), -1, 1);
+    L.a = C(L.a + turn * 2.2 * dt, -1.4, 1.4);
+    L.thrust = (GK.keys.up || GK.keys.act || GK.ptr.down) && L.fuel > 0;
+    if (L.thrust) { L.vx += Math.sin(L.a) * 95 * dt; L.vy -= Math.cos(L.a) * 95 * dt; L.fuel = Math.max(0, L.fuel - 9 * dt);
+      if (Math.random() < 0.8) parts.push({ x: L.x - Math.sin(L.a) * 22, y: L.y + Math.cos(L.a) * 22, vx: -Math.sin(L.a) * 120 + R(-30, 30), vy: Math.cos(L.a) * 120 + R(-20, 20), life: 0.5, max: 0.5, col: Math.random() < 0.5 ? '#ffd27a' : '#ff8a3d', r: R(2, 4) });
+      if (Math.random() < 0.1) GK.beep(R(70, 90), 0.08, 'sawtooth', 0.015); }
+    L.vy += GRAV * dt; L.x += L.vx * dt; L.y += L.vy * dt;
+    if (L.x < 0) L.x += W; if (L.x > W) L.x -= W;
+    for (var i = parts.length - 1; i >= 0; i--) { var p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; }
+    var gy = groundAt(L.x);
+    if (L.y + 18 >= gy) {
+      var pad = null; pads.forEach(function (pd) { if (L.x - 14 >= pd.x0 && L.x + 14 <= pd.x1) pad = pd; });
+      if (pad && Math.abs(L.vy) < 45 && Math.abs(L.vx) < 25 && Math.abs(L.a) < 0.25) {
+        L.y = pad.y - 18; landed++; var pts = Math.round((50 + L.fuel * 2) * pad.mult); GK.score += pts; say('Landed! x' + pad.mult + '  +' + pts);
+        for (var k = 0; k < 30; k++) parts.push({ x: L.x, y: L.y, vx: R(-120, 120), vy: R(-160, -20), life: 1.2, max: 1.2, col: ['#ffd700', '#9fffb0', '#7fd8ff'][k % 3], r: R(2, 4) });
+        GK.beep(660, 0.15, 'sine', 0.05); GK.beep(990, 0.3, 'sine', 0.04);
+      } else {
+        for (var k2 = 0; k2 < 40; k2++) parts.push({ x: L.x, y: gy, vx: R(-200, 200), vy: R(-220, -20), life: 1, max: 1, col: k2 % 2 ? '#ffb35c' : '#c8c8d8', r: R(2, 5) });
+        GK.beep(90, 0.6, 'square', 0.06); GK.gameOver(pad ? 'Too fast - land softly and upright' : 'Missed the landing pad'); }
+    }
+  }
+  function draw(ctx, w, h) {
+    if (!L) return;
+    var g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#081a3a'); g.addColorStop(0.7, '#1a2c5c'); g.addColorStop(1, '#2a3a6a'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    var t = GK.time; stars.forEach(function (s) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 2 + s.tw); ctx.fillStyle = '#fff'; ctx.fillRect(s.x * w, s.y * h, s.s, s.s); }); ctx.globalAlpha = 1;
+    var ex = w * 0.8, ey = h * 0.2, er = Math.min(w, h) * 0.08, eg = ctx.createRadialGradient(ex - er * 0.4, ey - er * 0.4, 4, ex, ey, er);
+    eg.addColorStop(0, '#9fe0ff'); eg.addColorStop(0.6, '#2f7fd0'); eg.addColorStop(1, '#14408a'); ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(80,190,110,.85)'; ctx.beginPath(); ctx.arc(ex - er * 0.2, ey - er * 0.1, er * 0.35, 0, 6.283); ctx.arc(ex + er * 0.35, ey + er * 0.3, er * 0.25, 0, 6.283); ctx.fill();
+    var mg = ctx.createLinearGradient(0, h * 0.5, 0, h); mg.addColorStop(0, '#b7b7c8'); mg.addColorStop(1, '#6d6d86'); ctx.fillStyle = mg;
+    ctx.beginPath(); ctx.moveTo(0, h); ground.forEach(function (p) { ctx.lineTo(p.x, p.y); }); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(80,80,100,.35)'; for (var c = 0; c < ground.length; c += 3) { ctx.beginPath(); ctx.ellipse ? ctx.ellipse(ground[c].x + 10, ground[c].y + 30, 14, 5, 0, 0, 6.283) : ctx.arc(ground[c].x + 10, ground[c].y + 30, 8, 0, 6.283); ctx.fill(); }
+    pads.forEach(function (p) { var glow = 0.6 + 0.4 * Math.sin(t * 4); ctx.fillStyle = 'rgba(255,215,0,' + glow + ')'; ctx.fillRect(p.x0, p.y - 3, p.x1 - p.x0, 5);
+      ctx.fillStyle = '#ffe680'; ctx.font = 'bold 14px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText('x' + p.mult, (p.x0 + p.x1) / 2, p.y + 20); });
+    parts.forEach(function (p) { ctx.globalAlpha = C(p.life / p.max, 0, 1); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); }); ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(L.x, L.y); ctx.rotate(L.a);
+    ctx.strokeStyle = '#d8d8e8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-10, 8); ctx.lineTo(-18, 18); ctx.moveTo(10, 8); ctx.lineTo(18, 18); ctx.stroke(); ctx.fillStyle = '#d8d8e8'; ctx.fillRect(-22, 17, 8, 3); ctx.fillRect(14, 17, 8, 3);
+    var bg = ctx.createLinearGradient(-14, 0, 14, 0); bg.addColorStop(0, '#c9a227'); bg.addColorStop(0.5, '#ffe680'); bg.addColorStop(1, '#a8841c'); ctx.fillStyle = bg; GK.rr(ctx, -14, -4, 28, 14, 3); ctx.fill();
+    var cg = ctx.createRadialGradient(-4, -16, 2, 0, -12, 14); cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#9fb8d8'); ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, -12, 12, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#2f7fd0'; ctx.beginPath(); ctx.arc(3, -13, 5, 0, 6.283); ctx.fill(); ctx.restore();
+    ctx.fillStyle = 'rgba(11,58,104,.8)'; GK.rr(ctx, 12, 44, 220, 64, 10); ctx.fill(); ctx.font = 'bold 14px Georgia, serif'; ctx.textAlign = 'left';
+    ctx.fillStyle = L.fuel < 20 ? '#ff8a8a' : '#ffd700'; ctx.fillText('Fuel', 22, 66); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(70, 56, 150, 12); ctx.fillStyle = L.fuel < 20 ? '#ff6b6b' : '#ffd700'; ctx.fillRect(70, 56, 1.5 * L.fuel, 12);
+    var safe = Math.abs(L.vy) < 45 && Math.abs(L.vx) < 25 && Math.abs(L.a) < 0.25; ctx.fillStyle = safe ? '#9fffb0' : '#ffb35c';
+    ctx.fillText('Speed ' + Math.round(Math.abs(L.vy)) + ' / ' + Math.round(Math.abs(L.vx)) + (safe ? '  safe' : '  too fast'), 22, 92);
+    if (msgT > 0) { ctx.textAlign = 'center'; ctx.font = 'bold 30px Georgia, serif'; ctx.fillStyle = '#ffd700'; ctx.fillText(msg, w / 2, h * 0.4); }
+  }
+  GK.start({ id: 'orbit-lander', title: 'Orbit Lander', sound: true,
+    tip: 'Land softly on a glowing pad (x2, x3, x5 points). Up / Space (or hold the screen) = thrust, Left/Right = tilt. Land upright and slow - watch the fuel!',
+    reset: reset, update: update, draw: draw, hud: function () { return 'Landings ' + landed; } });
+})();
+
+</script>
+</body></html>

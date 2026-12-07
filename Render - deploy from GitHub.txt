@@ -1,0 +1,130 @@
+==========================================================================================================
+ RENDER - build "PDF/JSON to Voice Translator - Online" from scratch from your GitHub repository
+ Render account / login e-mail to use:  kiranmbasavaraju@gmail.com
+==========================================================================================================
+Do the file "Git commands.txt" first: the project must be in a GitHub repository (the files Dockerfile, render.yaml and
+games-service/Dockerfile are already in the project).
+
+WHAT RENDER NEEDS FROM YOU (nobody can do these steps for you - they are your accounts):
+  * the Render login (new user: kiranmbasavaraju@gmail.com)
+  * the GitHub repository address
+  * the secrets, typed by you into Render's "Environment" boxes (never into GitHub)
+
+----------------------------------------------------------------------------------------------------------
+STEP 1 - CREATE THE RENDER ACCOUNT / LOG IN
+----------------------------------------------------------------------------------------------------------
+  1. Open https://dashboard.render.com
+  2. New user:   press  Sign Up  >  choose "Email"  >  enter  kiranmbasavaraju@gmail.com  and a password
+                 > open the e-mail Render sends and press the confirmation link.
+     (Or press "GitHub" to sign up with your GitHub account - then you can skip step 2.)
+     Existing user: Sign In with the same e-mail.
+  3. Render asks for a workspace name - any name (for example "kiran-school").
+
+----------------------------------------------------------------------------------------------------------
+STEP 2 - CONNECT GITHUB
+----------------------------------------------------------------------------------------------------------
+  Account Settings (top right) > GitHub > Connect > "Only select repositories" > tick  pdf-json-voice-translator
+  > Install. (A private repository works; Render just needs this permission.)
+
+----------------------------------------------------------------------------------------------------------
+STEP 3 - CREATE THE SERVICES (easiest way: the Blueprint)
+----------------------------------------------------------------------------------------------------------
+  Dashboard > New + > Blueprint > pick the repository > Connect.
+  Render reads render.yaml and shows two web services:
+      pdf-json-voice-translator   the application (login screens, PDF reader, translation, voices)
+      pdf-json-voice-games        the Entertainment Games service (optional)
+  Render now asks for the secret values (lines marked "sync: false"):
+
+      SPRING_DATASOURCE_PASSWORD  the Aiven MySQL password (Aiven console > your service > Overview > Password)
+      SCHOOL_SEED_USERS           the first logins, ONE LINE, entries separated by ";" :
+                                    username|ROLE|Full name|class|password;username|ROLE|Full name|class|password
+                                  example:  kiran|ADMIN|Administrator||<a-strong-password>;std1|STUDENT|Student One|5|<another-password>
+                                  (ROLE is ADMIN or STUDENT; class 1-10 for a student, empty for the admin)
+                                  IMPORTANT: on the internet use STRONG passwords - the simple ones used on your PC are only for testing.
+      GAMES_SERVICE_URL           leave empty for now (see step 5)
+      GAMES_ALLOWED_ORIGINS       leave empty for now (see step 5)
+
+  Press  Apply / Create. The first build takes 5-10 minutes (Maven downloads the libraries). Watch "Logs".
+  When it says "Live", open the address Render shows, e.g.  https://pdf-json-voice-translator.onrender.com
+
+  (Manual alternative: New + > Web Service > pick the repository > Runtime "Docker" > Dockerfile path ./Dockerfile
+   > Instance type Free > Health Check Path /api/v1/voice/health > add the environment variables below > Create.)
+
+----------------------------------------------------------------------------------------------------------
+STEP 4 - ENVIRONMENT VARIABLES (Dashboard > the service > Environment)
+----------------------------------------------------------------------------------------------------------
+  Needed:
+      SPRING_DATASOURCE_PASSWORD   Aiven MySQL password
+      SCHOOL_SEED_USERS            first logins (see above)
+      APP_AUTO_OPEN_BROWSER=false  (already in render.yaml)
+  Already correct in the project (change only if your Aiven service differs):
+      DB_HOST  DB_PORT  DB_NAME  DB_USER      host / port / database / user of the Aiven MySQL service
+  Optional - the cloud engines (the free Microsoft Edge translator and Edge voices work without any of these):
+      AZURE_TRANSLATOR_KEY  AZURE_TRANSLATOR_REGION     Azure AI Translator
+      SARVAM_API_KEY                                    Sarvam Translate + Bulbul v3 voices
+      CLOUD_MAX_PARALLEL  (default 6)                   lower it if a provider answers "too many requests"
+  Optional - background jobs on RabbitMQ (needs a RabbitMQ server, e.g. CloudAMQP free plan):
+      JOBS_RABBITMQ_ENABLED=true  RABBITMQ_HOST  RABBITMQ_PORT  RABBITMQ_USER  RABBITMQ_PASSWORD
+  After changing variables press "Save, rebuild and deploy".
+
+----------------------------------------------------------------------------------------------------------
+STEP 5 - THE GAMES SERVICE (optional)
+----------------------------------------------------------------------------------------------------------
+  1. Open the service pdf-json-voice-games > copy its address (https://pdf-json-voice-games.onrender.com).
+  2. In pdf-json-voice-translator > Environment set   GAMES_SERVICE_URL = that address.
+  3. In pdf-json-voice-games   > Environment set      GAMES_ALLOWED_ORIGINS = the address of the main application.
+  4. Save both. (The school education games inside the main application work without this service.)
+
+----------------------------------------------------------------------------------------------------------
+STEP 5b - THE LANGUAGE SERVICE (dictionaries for 10 languages + picture reading / OCR)   (optional but recommended)
+----------------------------------------------------------------------------------------------------------
+  The Blueprint also creates  pdf-json-voice-language  (plan "Starter": the dictionaries and Tesseract need more memory than the free plan has).
+  1. Open it > copy its address, e.g.  https://pdf-json-voice-language.onrender.com
+  2. In pdf-json-voice-translator > Environment set   LANG_SERVICE_URL = that address + /api/v1/lang
+        https://pdf-json-voice-language.onrender.com/api/v1/lang
+  3. Save. The reader then offers "Read by picture (OCR)" for pages with a junk text layer, and the Language Workbench (/workbench/) works.
+  Without it the reader still works; those buttons answer "The language service is not running" with the steps.
+  RabbitMQ / Kong are for running everything on your own server or PC (docker-compose.microservices.yml) - Render has its own routing.
+
+----------------------------------------------------------------------------------------------------------
+STEP 6 - ALLOW RENDER TO REACH THE DATABASE
+----------------------------------------------------------------------------------------------------------
+  Aiven services accept connections from everywhere by default. If you restricted "Allowed IP addresses" in the Aiven
+  console (Service > Overview > Allowed IP addresses), add Render's outbound addresses (Render dashboard > the service >
+  Connect > Outbound) or open it again to 0.0.0.0/0.
+  The first School request creates the tables and the first logins automatically. If the database is unreachable the
+  School screens say so in plain words; the PDF reader keeps working.
+
+----------------------------------------------------------------------------------------------------------
+STEP 7 - TRY IT
+----------------------------------------------------------------------------------------------------------
+  Open your address with Microsoft Edge:
+    /            main screen: PDF reader + the School panel (Admin login)
+    /student/    the children's screen (Student login)
+  Free plan: the site sleeps after about 15 minutes without visitors; the first visit afterwards takes about a minute.
+  For the best translation and voices use Microsoft Edge (Natural voices; the free Edge Translator needs Edge Dev/Canary 143+
+  with the flag edge://flags/#edge-translation-api on the visitor's PC). Azure / Sarvam modes work in any browser once keys are set.
+
+----------------------------------------------------------------------------------------------------------
+STEP 8 - UPDATES
+----------------------------------------------------------------------------------------------------------
+  Change code on your PC > git add . > git commit -m "..." > git push   (see "Git commands.txt").
+  Render notices the push and deploys the new version by itself (autoDeploy). Roll back: Dashboard > Events > Rollback.
+
+----------------------------------------------------------------------------------------------------------
+SECURITY CHECKLIST BEFORE SHARING THE ADDRESS
+----------------------------------------------------------------------------------------------------------
+  [ ] The seeded Admin and student passwords on Render are strong (not the simple test ones from your PC).
+  [ ] The Aiven password was reset after it was pasted into any chat or e-mail.
+  [ ] No file from the config folder is in GitHub  (git ls-files | findstr /i secret).
+  [ ] The GitHub repository is Private (or contains no secrets - the .gitignore guarantees that for this project).
+  [ ] Render serves the site over https:// automatically - always share the https address.
+
+TROUBLESHOOTING
+  Build fails at "mvn"                 : open Logs; usually a typo in a changed file. Run  mvn -q -DskipTests package  on your PC first.
+  Site shows "Application failed"      : Logs > look for "Port" or "Exception". The app listens on Render's $PORT by itself.
+  "The school database could not be reached": password wrong (SPRING_DATASOURCE_PASSWORD), the Aiven service is powered off,
+                                         or an IP allow-list blocks Render. The page retries every 20 seconds.
+  Login says name or password not right : the logins exist only when SCHOOL_SEED_USERS was set before the first School
+                                         request; to set them again set SCHOOL_SEED_RESET=true for one deploy.
+==========================================================================================================

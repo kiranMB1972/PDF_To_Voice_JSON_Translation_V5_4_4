@@ -1,0 +1,71 @@
+/* Student screen: big, bright, simple. Large touch targets (56px+), rounded shapes, plain words, an emoji on every action.
+   Colours stay in the project's sky-blue and gold, with no pure-dark colours. Text never smaller than 18px. */
+:root { --sky1:#0b3a68; --sky2:#17609f; --sky3:#69b7f2; --gold:#ffd23f; --gold2:#f4a300; --leaf:#2fb36b; --leaf2:#1c8a50; --ink:#12365a; --card:#ffffff; --soft:#eaf5ff; }
+* { box-sizing: border-box; }
+html { font-size: 18px; }
+body { margin:0; min-height:100vh; font-family: "Comic Sans MS", "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: var(--ink);
+       background: linear-gradient(180deg, var(--sky3) 0%, #bfe3ff 55%, #eaf6ff 100%) fixed; }
+.sky { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+.cloud { position:absolute; font-size:4.5rem; opacity:.85; animation: drift 38s linear infinite; }
+.c1 { top:8%; left:-10%; } .c2 { top:22%; left:-30%; animation-duration:55s; font-size:3.4rem; }
+.sun { position:absolute; top:12px; right:18px; font-size:3.6rem; animation: bob 4s ease-in-out infinite; }
+@keyframes drift { to { transform: translateX(130vw); } } @keyframes bob { 50% { transform: translateY(8px) rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .cloud, .sun, .owl, .tile:hover { animation:none !important; transform:none !important; } }
+.top { position:relative; z-index:2; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 16px; background:linear-gradient(90deg,var(--sky1),var(--sky2)); color:#fff; border-bottom:4px solid var(--gold); }
+.top[hidden] { display:none; }
+.hello { display:flex; align-items:center; gap:12px; } .avatar { font-size:2.4rem; }
+.hello b { display:block; font-size:1.35rem; color: var(--gold); } .hello small { font-size:1rem; color:#dff0ff; }
+main { position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:18px 14px 60px; }
+.card { background:var(--card); border-radius:28px; padding:22px; box-shadow:0 10px 30px rgba(11,58,104,.25); border:4px solid var(--gold); }
+.login { max-width:520px; margin:6vh auto 0; text-align:center; }
+.login[hidden], #homeCard[hidden] { display:none; }
+.owl { font-size:5rem; animation: bob 3s ease-in-out infinite; }
+h1 { margin:.2rem 0; font-size:2rem; color:var(--sky1); } h2 { font-size:1.6rem; margin:.4rem 0 .8rem; color:var(--sky1); }
+.lead { font-size:1.2rem; margin:.2rem 0 1rem; }
+label { display:block; text-align:left; font-weight:bold; margin:.7rem 0 .25rem; font-size:1.1rem; }
+input[type=text], input[type=password] { width:100%; font:inherit; font-size:1.3rem; padding:14px 16px; border-radius:18px; border:3px solid var(--sky2); background:var(--soft); color:var(--ink); }
+input:focus, button:focus-visible, a:focus-visible, select:focus-visible { outline:5px solid var(--gold2); outline-offset:2px; }
+.pwrow { display:flex; gap:8px; } .pwrow input { flex:1; } .eye { min-width:58px; font-size:1.5rem; }
+button { font:inherit; cursor:pointer; border:0; border-radius:22px; padding:12px 20px; min-height:56px; background:linear-gradient(#ffe27a,var(--gold2)); color:#4a3200; font-weight:bold; font-size:1.15rem; box-shadow:0 5px 0 #b97f00; }
+button:active { transform: translateY(3px); box-shadow:0 2px 0 #b97f00; }
+button.big { width:100%; margin-top:1rem; font-size:1.5rem; min-height:68px; }
+button.go { background:linear-gradient(#55d98f,var(--leaf)); color:#06361d; box-shadow:0 5px 0 var(--leaf2); }
+button.bye, button.back { background:linear-gradient(#fff,#d6ebff); color:var(--sky1); box-shadow:0 4px 0 #8db9e6; min-height:48px; }
+button.small { min-height:48px; padding:8px 16px; font-size:1.05rem; }
+.bubble { margin:1rem 0 0; padding:14px 16px; border-radius:20px; background:#fff3cd; border:3px dashed var(--gold2); font-size:1.15rem; text-align:left; }
+.bubble.good { background:#dff8e8; border-color:var(--leaf); }
+.tiny { font-size:1rem; margin-top:1.2rem; } a { color:var(--sky2); font-weight:bold; }
+.langs { display:flex; flex-wrap:wrap; gap:10px; margin:.4rem 0 1.2rem; }
+.lang { min-width:112px; background:linear-gradient(#fff,#e3f1ff); color:var(--sky1); box-shadow:0 4px 0 #8db9e6; font-size:1.25rem; }
+.lang[aria-pressed=true] { background:linear-gradient(#55d98f,var(--leaf)); color:#06361d; box-shadow:0 4px 0 var(--leaf2); }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; }
+.tile { min-height:140px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; font-size:1.45rem; background:linear-gradient(#fff,#fff2bd); color:var(--sky1); border:4px solid var(--gold); box-shadow:0 7px 0 var(--gold2); }
+.tile .ico { font-size:3.2rem; line-height:1; } .tile small { font-weight:normal; font-size:1rem; color:var(--ink); } .tile:hover { transform:translateY(-3px) rotate(-1deg); }
+.tile .dot { color:#e53935; }
+.list { display:grid; gap:12px; margin:.6rem 0 1.2rem; }
+.item { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:14px 16px; border-radius:22px; background:var(--soft); border:3px solid var(--sky3); }
+.item b { font-size:1.25rem; display:block; } .item small { font-size:1rem; display:block; }
+.item .acts { display:flex; flex-wrap:wrap; gap:10px; }
+.pill { display:inline-block; padding:4px 12px; border-radius:999px; font-weight:bold; font-size:.95rem; background:#fff; border:2px solid var(--sky2); }
+.pill.OPEN, .pill.IN_PROGRESS { background:#dff8e8; border-color:var(--leaf); } .pill.DONE { background:#e8e0ff; border-color:#7a5af8; } .pill.UPCOMING { background:#fff3cd; border-color:var(--gold2); }
+.stars { font-size:1.6rem; letter-spacing:2px; }
+.empty { font-size:1.2rem; text-align:center; padding:18px; }
+@media (max-width: 560px) { html { font-size:17px; } .lang { min-width:44%; } .tiles { grid-template-columns:1fr 1fr; } .tile { min-height:120px; font-size:1.2rem; } .tile .ico { font-size:2.6rem; } }
+
+/* ---- sparklers and firecracker bursts (sparkle.js) ---- */
+#sparkLayer { position: fixed; inset: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
+.spark { position: fixed; pointer-events: none; will-change: transform, opacity; transform: translate(-50%, -50%); animation: sparkFly 800ms cubic-bezier(.15,.7,.3,1) forwards; text-shadow: 0 0 6px currentColor; line-height: 1; }
+.spark.streak { width: var(--len, 12px); height: 3px; border-radius: 2px; background: currentColor; box-shadow: 0 0 6px currentColor; animation-name: streakFly; }
+.spark.ring { width: 14px; height: 14px; border: 3px solid #ffd23f; border-radius: 50%; animation: ringPop 480ms ease-out forwards; box-shadow: 0 0 12px #ffd23f; }
+@keyframes sparkFly { 0% { opacity: 1; transform: translate(-50%, -50%) scale(.4) rotate(0); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.25) rotate(0); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2) rotate(var(--rot)); } }
+@keyframes streakFly { 0% { opacity: 1; margin: 0; } 100% { opacity: 0; margin-left: var(--dx); margin-top: var(--dy); width: 2px; } }
+@keyframes ringPop { 0% { opacity: .95; transform: translate(-50%, -50%) scale(.3); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(4.2); } }
+/* a wrong password gently shakes the card; tiles pop in one after the other; the toggle sits in the corner */
+.shake { animation: shake 420ms ease-in-out; } @keyframes shake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+.tile { animation: tilePop 460ms cubic-bezier(.2,1.4,.4,1) both; } .tile:nth-child(2) { animation-delay: 60ms; } .tile:nth-child(3) { animation-delay: 120ms; }
+.tile:nth-child(4) { animation-delay: 180ms; } .tile:nth-child(5) { animation-delay: 240ms; } .tile:nth-child(6) { animation-delay: 300ms; }
+@keyframes tilePop { 0% { opacity: 0; transform: scale(.6) translateY(14px); } 100% { opacity: 1; transform: none; } }
+button:active { transition: transform 80ms; }
+.spark-toggle { position: fixed; right: 12px; bottom: 12px; z-index: 9000; min-height: 44px; padding: 6px 14px; font-size: 1rem; }
+@media (prefers-reduced-motion: reduce) { .spark, .shake, .tile { animation: none !important; } #sparkLayer { display: none; } }

@@ -1,0 +1,16 @@
+Spelling dictionaries bundled with the Language Service (Hunspell format, UTF-8). Each keeps its own licence; they are data files used
+unchanged (Tamil and Marathi are word lists exported from the GNU Aspell packages). Replace or extend them by dropping new <code>/<code>.aff + <code>.dic
+files into this folder (code = kn, ta, te, ml, ur, hi, mr, en, es, fr).
+
+kn  Kannada     Kannada Spell Checker by Harisha M G (LibreOffice dictionaries, kn_IN) + the GNU Aspell Kannada word list (aspell-kn)   GNU GPL v2 or later
+ta  Tamil       GNU Aspell Tamil word list (Debian package aspell-ta), exported with "aspell dump master"      GNU GPL (see the package copyright)
+te  Telugu      hunspell-te (Debian package hunspell-te)                                                       see the package copyright (free software licence)
+ml  Malayalam   hunspell-ml, Swathanthra Malayalam Computing (Debian package hunspell-ml)                      GNU GPL v3
+ur  Urdu        Urdu Dictionary (Firefox/Thunderbird dictionary add-on, Fedora hunspell-ur)                    GNU LGPL v2 or later
+hi  Hindi       hunspell-hi (Debian package hunspell-hi)                                                       see the package copyright (free software licence)
+mr  Marathi     GNU Aspell Marathi word list (Debian package aspell-mr), exported with "aspell dump master"    GNU GPL (see the package copyright)
+en  English     hunspell-en-us (SCOWL / Kevin Atkinson et al.)                                                 permissive (see the package copyright)
+es  Spanish     hunspell-es (RLA-ES)                                                                           GNU GPL v3 / LGPL / MPL (tri-licence)
+fr  French      hunspell-fr (Dicollecte)                                                                       Mozilla Public Licence 2.0
+
+Check the licence text of each package before you redistribute this folder outside your own school or company.

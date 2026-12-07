@@ -1,0 +1,196 @@
+server:
+  port: ${PORT:8089}
+  shutdown: graceful
+
+spring:
+  application:
+    name: pdf-voice-and-games
+  threads:
+    virtual:
+      enabled: true            # Tomcat request threads are Java 21 virtual threads
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-cache: true        # V4.4.4 round 2: the old Edge kept stale scripts; the browser now re-checks them every time (a 304 answer is instant)
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 205MB
+  # --- School module: cloud MySQL (Aiven). The DB password lives in config/db-secret.properties, NOT here.
+  config:
+    import: optional:file:./config/db-secret.properties,optional:file:./config/school-seed.properties,optional:file:./config/cloud-secret.properties
+  # --- Background jobs (RabbitMQ). Off by default: jobs then run in this application. Switch on with JOBS_RABBITMQ_ENABLED=true (see StartRabbitMQ.bat)
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    connection-timeout: 3000
+    listener:
+      simple:
+        prefetch: 1                       # one PDF at a time per worker thread
+        concurrency: 1
+        max-concurrency: 2
+        default-requeue-rejected: false   # a message that fails goes to the dead-letter queue instead of looping forever
+        missing-queues-fatal: false
+  datasource:
+    url: jdbc:mysql://${DB_HOST:mysql-3e474346-suryahomestay1234.e.aivencloud.com}:${DB_PORT:11591}/${DB_NAME:defaultdb}?sslMode=REQUIRED&characterEncoding=UTF-8&connectionTimeZone=UTC
+    username: ${DB_USER:${AIVEN_USER:avnadmin}}
+    # V5.2 (added, config only): the password can also come from the Windows environment variable AIVEN_PASSWORD (the one DBeaver uses).
+    # Order still unchanged: SPRING_DATASOURCE_PASSWORD env var > config/db-secret.properties > AIVEN_PASSWORD.
+    password: ${AIVEN_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 5
+      connection-timeout: 15000
+      initialization-fail-timeout: -1      # never fail the whole app because the cloud DB is asleep
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none                       # tables are created lazily by the School module (school/schema.sql)
+    database-platform: org.hibernate.dialect.MySQLDialect
+    properties:
+      hibernate.boot.allow_jdbc_metadata_access: false
+
+pdf-voice:
+  upload-timeout-ms: 300000    # 5 minutes for one PDF analysis
+  preview-timeout-ms: 60000    # V4.4.4.5: the quick preview of the first 2 pages (normally well under a second)
+  max-pages: 1000
+  max-chars: 2000000           # beyond this the rest of the book is marked "not read" (never silently dropped)
+  first-pages: 2               # V4.4.4.4.1: the RabbitMQ page-load job (LOAD_PAGES) sends these first pages at once, the whole document follows
+
+translate:
+  timeout-ms: 600000           # one whole page (several pieces) - a CPU-only Ollama can need minutes for a long page
+  max-text-chars: 60000
+  ollama:                      # free, local. Optional: without it the app reads the original text aloud.
+    base-url: ${OLLAMA_BASE_URL:http://127.0.0.1:11434}    # 127.0.0.1, not "localhost": on Windows "localhost" may try IPv6 (::1), Ollama listens on IPv4
+    model: ${OLLAMA_MODEL:llama3.1}
+    connect-timeout-ms: 3000
+    read-timeout-ms: 300000    # per piece; the first call also loads the model into memory
+
+games:
+  service:
+    url: http://localhost:8095      # the separate Games microservice (folder games-service)
+
+app:
+  auto-open-browser: true      # opens http://localhost:<port> in Microsoft Edge once, after start-up
+  browser: msedge
+  browser-isolated-profile: true   # Edge opens with its own small profile so Stop_Application.bat can close ONLY this window
+  # V5.2.2 - DARCL START-UP PRE-TRANSLATION (package prewarm, /api/v1/prewarm): the first pages of the last PDF used (else the heaviest recent PDF in Downloads),
+  # in the last languages chosen, translated when the application starts - so the first page is on screen at once. Needs an online key (GOOGLE_API_KEY) on this PC.
+  prewarm:
+    enabled: true
+    pages: 2                 # first readable pages per language (1..6)
+    languages: 2             # last languages chosen (1..4); Kannada when none was chosen yet
+    default-language: kn
+    parallel: 4              # translations in flight at the same time (virtual threads)
+    scan-downloads: true     # no file used yet: take the heaviest of the newest PDFs in the Downloads folder
+    recent-pdfs: 10
+    max-pdf-mb: 150
+    hub-wait-seconds: 120    # how long to wait for the language hub (8097) to start
+    dir:                     # blank = %LOCALAPPDATA%\PdfVoiceAndGames\prewarm (permanent, outside every release folder)
+    downloads-dir:           # blank = <your user folder>\Downloads
+  browser-profile-dir:   # V4.4.4.1: blank = %LOCALAPPDATA%\PdfVoiceAndGames\edge-profile - ONE permanent home shared by every version, so the language models download once per PC (Application_run.bat also takes over the models of an earlier version folder). The folder name must keep "PdfVoiceAndGames"
+
+# Optional paid engines, OFF unless a key is present (the free default is the browser's Edge Natural voices).
+azure:
+  speech:
+    key: ${AZURE_SPEECH_KEY:}
+sarvam:
+  api-key: ${SARVAM_API_KEY:}
+
+# Cloud translation + voice (all OFF until a key is set; the free Edge translator and Edge voices stay the default).
+# Throughput: CompletableFuture on virtual threads, at most `max-parallel` cloud calls in flight; whole-document jobs go through the job queue
+# (RabbitMQ when jobs.rabbitmq.enabled=true, otherwise the in-app queue).
+langpack:
+  parallel: 4                  # V4.4.2 "get every language ready": dictionaries warmed at the same time by one LANGUAGE_PACKS job (RabbitMQ when it is on)
+
+coastal:                       # V4.4.3 - the Coastal Language microservice (Tulu, Sanskrit, Konkani, Arabic, Persian): folder coastal-language-service
+  service:
+    url: ${COASTAL_SERVICE_URL:http://localhost:8097/api/v1/coastal}     # through Kong: http://localhost:8000/coastal
+    timeout-ms: 300000         # a local AI (Ollama) translation of a page can take minutes
+
+page-ahead:                    # V5.4.3 - the page on screen + the next 3 translated in parallel on the server (package pageahead, /api/v1/page-ahead); offline = Edge as before
+  enabled: ${PAGE_AHEAD_ENABLED:true}
+  parallel: 4                  # pages translated at the same time (network wait on virtual threads - not CPU)
+  max-pages: 800               # finished pages kept in memory (oldest go first)
+  hub-timeout-ms: 12000
+
+pc-check:                      # V5.4.3 - READ-ONLY note of Edge version, video (GPU) driver and sound devices at start (installs nothing)
+  enabled: true
+
+lang:                          # the Language Service microservice (dictionaries, OCR, AI proofreading) - see language-service/ and docker-compose.microservices.yml
+  service:
+    url: ${LANG_SERVICE_URL:http://localhost:8096/api/v1/lang}     # through Kong: http://localhost:8000/lang
+    timeout-ms: 150000
+  transport: ${LANG_TRANSPORT:http}   # http = direct calls (through Kong); rabbit = requests go through RabbitMQ queues to the worker replicas (needs jobs / spring.rabbitmq set up)
+  ocr:
+    parallel: 3                # pages read at the same time by one OCR job
+
+cloud:
+  voice:                       # V4.4 - cloud voice (Sarvam Bulbul) circuit breaker: a refusal switches every child to the Edge voice at once
+    timeout-ms: 10000          # a slower answer counts as a refusal (the page itself gives up after 12 s)
+    breaker-threshold: 2       # ordinary failures in a row before switching (no key / wrong key / quota / timeout switch at once)
+    breaker-cooldown-seconds: 300   # how long the Edge voice is used before ONE request tries the cloud again
+  max-parallel: 6              # lower it if the provider answers HTTP 429 (too many requests)
+  max-text-chars: 60000
+  http:
+    max-retries: 3             # 429 / 5xx / network errors are retried with back-off
+    backoff-ms: 400
+    timeout-ms: 60000
+  azure:                       # Azure AI Translator (free tier F0: 2 million characters a month)
+    key: ${AZURE_TRANSLATOR_KEY:}
+    region: ${AZURE_TRANSLATOR_REGION:}
+    endpoint: https://api.cognitive.microsofttranslator.com
+  sarvam:                      # Sarvam-Translate + Bulbul v3 voices (key: sarvam.api-key above / SARVAM_API_KEY)
+    base-url: https://api.sarvam.ai
+    translate-model: sarvam-translate:v1
+    tts-model: bulbul:v3
+    tts-speaker: priya
+    # V4.4.4.4: MORE FEMALE VOICE OPTIONS - simran, kavya, shruti, suhani, rupali, tanya added (all are bulbul:v3 speakers); the page lists the female speakers first, marked. The earlier line was:
+    #   tts-speakers: priya,roopa,shubh,ritu,kavitha,aditya,amit,neha,pooja,rahul,ishita,shreya
+    tts-speakers: priya,roopa,ritu,kavitha,neha,pooja,ishita,shreya,simran,kavya,shruti,suhani,rupali,tanya,shubh,aditya,amit,rahul   # bulbul:v3 speakers only (abhilash / karun / hitesh are v2 and give HTTP 422)
+
+logging:
+  level:
+    com.org.pdfplatform: INFO
+    org.apache.pdfbox: WARN
+    org.apache.pdfbox.pdmodel.font.PDType0Font: ERROR      # hides the harmless "No Unicode mapping for CID" Nudi-font warnings
+    org.apache.fontbox: ERROR
+
+# ---------------------------------------------------------------------------------------------------------------
+# School module (Admin / Student). The cloud DB is optional at start-up: if it is unreachable the PDF reader keeps
+# working and only the School screens show the "database offline" page. The DB password is NOT here - it lives in
+# config/db-secret.properties (or the environment variable SPRING_DATASOURCE_PASSWORD).
+school:
+  zone: Asia/Kolkata                       # "today" for tests is decided in this time zone
+  tests-dir: ./tests                       # a copy of every Test<DD-MM-YYYY>.properties / .json is written here
+  show-answers-after-submit: true
+  admin:
+    username: admin
+    initial-password: ${ADMIN_INITIAL_PASSWORD:}   # blank = random, written to config/FIRST_ADMIN_LOGIN.txt on first start
+  seed:                                            # logins created on the first School start (only when missing): admin + children
+    users: ${SCHOOL_SEED_USERS:}                   # real values: config/school-seed.properties (git-ignored) or the SCHOOL_SEED_USERS environment variable
+    reset-passwords: ${SCHOOL_SEED_RESET:false}    # true = set the seeded passwords again at the next start
+
+# Background jobs: big PDFs are analysed in the background and the page polls for the result.
+jobs:
+  async-threshold-mb: 8        # PDFs of at least this size use a background job (the page also uses one whenever RabbitMQ is on)
+  result-ttl-minutes: 120
+  local-concurrency: 2
+  rabbitmq:
+    enabled: ${JOBS_RABBITMQ_ENABLED:false}
+    queue: pdf-voice.jobs
+    dead-letter-queue: pdf-voice.jobs.dead
+    dead-letter-exchange: pdf-voice.jobs.dlx
+
+# Changes only for the new Camel microservices (V5.0.2) - defaults, shown here so they can be found; nothing changes while they stay as they are.
+camel-lane:                     # the long-job lane (camel-json-services/camel-json-lane, port 8102): only BIG PDFs, only when the lane answers
+  enabled: true
+  min-mb: 20
+  url: http://localhost:8102/api/v1/lane
+camel-doccache:                 # the document page cache (port 8103), used only by js/camel-doccache.js
+  url: http://localhost:8103/api/v1/doc
+camel-warmup:                   # the model warm-up scheduler (port 8104), used only by js/camel-warmup.js
+  url: http://localhost:8104/api/v1/warmup

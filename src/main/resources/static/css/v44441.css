@@ -1,0 +1,51 @@
+/* V4.4.4.4.1 - additions only (gold.css is unchanged). */
+
+/* 1. "Version 4.4.4.4.1  Spring AI 1.1.7" on the SAME line as the heading */
+.hero.one-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem 1.2rem; }
+.hero.one-line h1 { margin: 0; }
+.hero.one-line .version-badge { margin: 0; flex-wrap: nowrap; }
+
+/* 2. "Original - page N" and "Reading now - <language> (engine)" panels: 3D sign boards
+      (bevelled gold frame, raised face, two screws, a shadow falling below-right, a lit top edge) */
+.two.signboards { gap: 18px; margin-top: 8px; padding-bottom: 10px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }   /* two equal boards, whatever the text */
+.two.signboards .gold-highlight { overflow-wrap: anywhere; word-break: break-word; }                                           /* long dot lines (table of contents) wrap */
+@media (max-width: 760px) { .two.signboards { grid-template-columns: minmax(0, 1fr); } }
+.two.signboards > div {
+  position: relative; padding: 10px 14px 14px; border-radius: 14px;
+  background: linear-gradient(160deg, #1e5a96 0%, #144a80 55%, #0f3d6c 100%);
+  border: 4px solid #e6b800;
+  border-top-color: #fff1a6; border-left-color: #ffe35a; border-right-color: #b8860b; border-bottom-color: #7a5a06;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .35),          /* lit top edge of the face */
+    inset 0 -3px 0 rgba(8, 40, 76, .55),             /* lower edge in shade */
+    0 2px 0 #c99a06, 0 4px 0 #a87f05, 0 6px 0 #8a6508, 0 8px 0 #6b4f06,   /* the board's thickness */
+    6px 14px 22px rgba(6, 30, 60, .65);              /* shadow on the wall */
+  transform: translateY(-2px);
+}
+.two.signboards > div::before, .two.signboards > div::after {      /* screws */
+  content: ''; position: absolute; top: 8px; width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff8cc 0 18%, #d9a800 45%, #6b4f06 100%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .45);
+}
+.two.signboards > div::before { left: 8px; }
+.two.signboards > div::after { right: 8px; }
+.two.signboards > div > h2 {
+  margin: 0 18px 8px; padding: 4px 10px; border-radius: 8px; text-align: center; letter-spacing: .03em;
+  background: linear-gradient(180deg, #ffe45c, #d9a800); color: #3a2a00;
+  border: 1px solid #fff3b0; box-shadow: inset 0 -2px 0 #a87f05, 0 2px 4px rgba(6, 30, 60, .5);
+  text-shadow: 0 1px 0 #fff6c9;
+}
+.two.signboards > div > h2 .tiny { color: #4a3500; font-weight: bold; }
+.two.signboards .gold-highlight { border-color: #ffd700; background: rgba(6, 40, 80, .38); box-shadow: inset 0 2px 8px rgba(0, 20, 50, .55); }
+
+/* 3. engines / languages whose ID is not set: dimmed in their own list (js/engine-gate.js) */
+select option.gate-off { color: #8a9bb0; font-style: italic; }
+.gate-dim { opacity: .45; filter: grayscale(.7); }
+
+/* 4. load-time counter + hand-off line in "Reading now" */
+.load-line { margin: 6px 0; font-size: .9rem; color: #ffe680; }
+.load-line b { font-family: 'Courier New', monospace; font-size: 1rem; color: #ffd700; }
+.load-line .esc-line { color: #bcd9f5; margin-top: 2px; }
+
+@media (max-width: 760px) { .hero.one-line .version-badge { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { .two.signboards > div { transform: none; } }

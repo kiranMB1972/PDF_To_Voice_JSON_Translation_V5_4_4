@@ -1,0 +1,24 @@
+/* V5.4.2 (owner, 4 Dec 2026, screenshots 15:40) - loads LAST. Additions only. */
+
+/* ---------- 1. the OCR button at the TOP of the "Original" panel (js/v542-ocr-top.js) ---------- */
+.two.signboards h2 .ocr-top-slot { display: inline-flex; gap: 6px; margin-left: 10px; vertical-align: middle; }
+.two.signboards h2 .ocr-top-slot[hidden] { display: none !important; }
+.ocr-top-slot #ocrPageBtn, .ocr-top-slot #ocrAllBtn { font: bold .82rem 'Segoe UI', Arial, sans-serif; padding: 4px 12px; border-radius: 999px; white-space: nowrap;
+  color: #fff; background: linear-gradient(#2f7fd0, #0d3f78); border: 2px solid #ffd700; box-shadow: 0 2px 0 rgba(0,0,0,.35), 0 0 10px rgba(255,215,0,.55); cursor: pointer; }
+.ocr-top-slot #ocrPageBtn:disabled, .ocr-top-slot #ocrAllBtn:disabled { opacity: .6; cursor: wait; }
+/* the language list of the picture card is a hidden shadow control now (app.js) - never drawn */
+.ocr-card label.wn-shadow { display: none !important; }
+/* the old text tip above the button is not made any more (js/v533-ocr-guide.js); hide one left over from an older page */
+#ocrGuideTip { display: none !important; }
+
+/* ---------- 2. the volume and speed boxes under the School Login marker are gone (index.html / js/v5332-speed.js) ---------- */
+#wnVol, #wnSpd { display: none !important; }
+
+/* V5.4.4 - AWAKE GUARD (js/v544-awake.js): the "awakened response" - a mouse move over the page after a rest, and DARCL answers with a wave,
+   bright green eyes and a short gold glow for 2.5 s. GPU transforms only (no CPU), runs once, never on the reader. */
+.darcl-bot.wn-awake { filter: drop-shadow(0 0 10px rgba(255, 214, 90, .95)) drop-shadow(0 6px 8px rgba(0,0,0,.45)) !important; }
+.darcl-bot.wn-awake .dr-arm-r { animation: wnAwakeWave .42s ease-in-out 5 !important; }
+.darcl-bot.wn-awake .dr-eye { animation: none !important; transform: scale(1.25) !important; fill: #7dffb0 !important; }
+.darcl-bot.wn-awake .dr-ant { animation: wnAwakeAnt .5s ease-in-out 4 !important; }
+@keyframes wnAwakeWave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-38deg); } }
+@keyframes wnAwakeAnt { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.6); } }

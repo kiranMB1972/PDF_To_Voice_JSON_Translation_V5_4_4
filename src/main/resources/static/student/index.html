@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/png" href="/brand/webnine-favicon.png?v=5.0.1"/>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>My School - Student screen</title>
+    <link rel="stylesheet" href="student.css"/>
+    <link rel="stylesheet" href="../css/v502-3d.css?v=5.0.2"/>   <!-- V5.0.2: more 3D (appearance only) -->
+    <link rel="stylesheet" href="../brand/brand.css?v=4.4.4.4.2"/>   <!-- V4.4.4.5: WebNine logo + footer -->
+</head>
+<body>
+<div class="sky" aria-hidden="true"><span class="cloud c1">☁️</span><span class="cloud c2">☁️</span><span class="sun">🌞</span></div>
+<header class="top" id="top" hidden>
+    <div class="hello"><span class="avatar" aria-hidden="true">🧒</span>
+        <div><b id="helloName">Hello!</b><small id="helloClass"></small></div></div>
+    <button type="button" id="byeBtn" class="bye">👋 Bye</button>
+</header>
+<main id="app" aria-live="polite">
+    <section id="loginCard" class="card login" hidden>
+        <div class="owl" aria-hidden="true">🦉</div>
+        <h1 id="schoolTitle">My School</h1>
+        <p class="lead">Hello, friend! Type your name and your secret word.</p>
+        <label for="uName">My name</label>
+        <input id="uName" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="for example: std1"/>
+        <label for="uPass">My secret word</label>
+        <div class="pwrow"><input id="uPass" type="password" autocomplete="current-password" placeholder="my secret word"/>
+            <button type="button" id="eyeBtn" class="eye" aria-label="Show or hide my secret word" title="Show / hide">👁️</button></div>
+        <button type="button" id="goBtn" class="big go" data-sparkle="big">Let's go! ➜</button>
+        <p id="loginMsg" class="bubble" hidden role="alert"></p>
+        <p class="tiny">Teacher? <a href="/">Open the Admin screen</a></p>
+    </section>
+    <section id="homeCard" hidden></section>
+</main>
+<script src="../school/school-common.js"></script>
+<script src="sparkle.js"></script>
+<script src="student.js"></script>
+<script src="../brand/brand.js?v=4.4.4.4.2"></script>   <!-- V4.4.4.5: WebNine logo + footer on every screen -->
+</body>
+</html>

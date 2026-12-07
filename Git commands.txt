@@ -1,0 +1,101 @@
+==========================================================================================================
+ GIT COMMANDS - push "PDF/JSON to Voice Translator - Online" (V4.1) to GitHub
+ Works in Windows (Command Prompt / PowerShell / IntelliJ Terminal). Lines starting with > are what you type.
+==========================================================================================================
+
+WHAT IS SAFE TO PUSH
+  The file .gitignore keeps these OUT of GitHub - they stay only on your PC:
+    config/db-secret.properties        the Aiven database password
+    config/school-seed.properties      the Admin and student logins with their passwords
+    config/school-seed-users.sql       the same logins as SQL
+    config/FIRST_ADMIN_LOGIN.txt, tests/, node_modules/, target/, *.zip, *.log, .env
+  What goes to GitHub: source code, docs, db-secret.properties.example, school-seed.properties.example.
+  Rule of thumb: if a file holds a password or a key, it must be listed in .gitignore BEFORE "git add".
+
+----------------------------------------------------------------------------------------------------------
+PART 1 - ONE-TIME SETUP
+----------------------------------------------------------------------------------------------------------
+1. Install Git for Windows (https://git-scm.com/download/win). Check:
+     > git --version
+
+2. Tell Git who you are (once per PC; use the e-mail of your GitHub account):
+     > git config --global user.name  "Your Name"
+     > git config --global user.email "your-github-email@example.com"
+     > git config --global init.defaultBranch main
+
+3. On https://github.com click  New repository:
+     Repository name :  pdf-json-voice-translator       (any name you like)
+     Visibility      :  Private is recommended (the project holds a school login system)
+     Do NOT tick "Add a README", ".gitignore" or "license" - the repository must be EMPTY.
+   Press  Create repository. GitHub now shows the address, for example
+     https://github.com/<your-user>/pdf-json-voice-translator.git
+
+----------------------------------------------------------------------------------------------------------
+PART 2 - FIRST PUSH (from the project folder)
+----------------------------------------------------------------------------------------------------------
+Open a terminal IN the project folder (the one that contains pom.xml and Dockerfile), then:
+
+     > cd C:\path\to\PDF_To_Voice_JSON_Translation_V4.1
+     > git init
+     > git add .
+     > git status
+
+   CHECK before you commit - the list must NOT show config\db-secret.properties, config\school-seed.properties
+   or config\school-seed-users.sql. A second safety check (must print nothing):
+     > git ls-files | findstr /i "secret seed-users FIRST_ADMIN"
+   (only the two *.example files may appear, and "db-secret.properties.example" / "school-seed.properties.example" are fine)
+   A third check - search the files that WILL be pushed for your password (must print nothing):
+     > git grep -n -I "AVNS[_]"
+
+     > git commit -m "PDF/JSON to Voice Translator - Online V4.1"
+     > git branch -M main
+     > git remote add origin https://github.com/<your-user>/pdf-json-voice-translator.git
+     > git push -u origin main
+
+   Sign-in when Git asks:
+     - A browser window opens (Git Credential Manager) - sign in to GitHub there, OR
+     - Username = your GitHub user name, Password = a Personal Access Token (NOT your GitHub password):
+       GitHub > Settings > Developer settings > Personal access tokens > Tokens (classic) > Generate new token
+       > tick "repo" > copy the token (shown once).
+
+----------------------------------------------------------------------------------------------------------
+PART 3 - EVERY LATER CHANGE   (the repository holds three apps: the main application, language-service/ and workbench/ (React); all go in one repository)
+----------------------------------------------------------------------------------------------------------
+     > git status                          what changed
+     > git add .                           stage everything (secrets stay ignored)
+     > git commit -m "Short description of the change"
+     > git push                            upload; Render (if connected) deploys again by itself
+
+   Mark a released version:
+     > git tag v4.3
+     > git push origin v4.3
+
+   Get the project on another PC:
+     > git clone https://github.com/<your-user>/pdf-json-voice-translator.git
+     Then copy your own config\db-secret.properties and config\school-seed.properties into its config folder
+     (or create them from the two *.example files).
+
+----------------------------------------------------------------------------------------------------------
+PART 4 - IF A SECRET WAS PUSHED BY MISTAKE
+----------------------------------------------------------------------------------------------------------
+   1. FIRST make the secret useless: Aiven console > your service > Users > avnadmin > Reset password
+      (and change the school passwords / cloud keys that were exposed). Deleting the file later does NOT help,
+      because Git keeps the old versions.
+   2. Stop tracking the file:
+        > git rm --cached config/db-secret.properties
+        > git commit -m "Stop tracking secret file"
+        > git push
+   3. To remove it from the history as well, use "git filter-repo" or BFG Repo-Cleaner (see their pages), or simply
+      delete the GitHub repository and push a clean one.
+
+----------------------------------------------------------------------------------------------------------
+INTELLIJ IDEA (alternative to the commands)
+----------------------------------------------------------------------------------------------------------
+   VCS > Enable Version Control Integration... > Git          (or  Git > Create Git Repository)
+   Commit window: tick only the files you want (secrets are shown as ignored/grey - leave them out) > Commit
+   Git > Manage Remotes > + > name "origin", URL = your GitHub repository address
+   Git > Push...  (Ctrl+Shift+K)
+
+----------------------------------------------------------------------------------------------------------
+NEXT: put the repository on the internet with Render - see the file "Render - deploy from GitHub.txt".
+----------------------------------------------------------------------------------------------------------

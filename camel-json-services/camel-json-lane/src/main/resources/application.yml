@@ -1,0 +1,17 @@
+# V5.0.2 - camel-json-lane: schedules BIG-PDF background jobs for the main application (the PDF itself never travels through here)
+server:
+  port: ${PORT:8102}
+spring:
+  application:
+    name: camel-json-lane
+  jmx:
+    enabled: false
+camel:
+  springboot:
+    name: camel-json-lane
+    main-run-controller: true
+lane:
+  main-url: ${LANE_MAIN_URL:http://127.0.0.1:8089/api/v1/lane}   # the main application (loopback only)
+  concurrency: ${LANE_CONCURRENCY:1}            # big PDFs one at a time (8 GB school PCs); 2-4 for a strong PC
+  queue-size: ${LANE_QUEUE_SIZE:100}
+  run-timeout-minutes: ${LANE_RUN_TIMEOUT_MIN:90}

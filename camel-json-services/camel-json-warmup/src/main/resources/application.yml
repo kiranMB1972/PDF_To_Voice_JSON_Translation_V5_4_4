@@ -1,0 +1,19 @@
+# V5.0.2 - camel-json-warmup: decides when the page may load one more language model that is already on this PC
+server:
+  port: ${PORT:8104}
+spring:
+  application:
+    name: camel-json-warmup
+  jmx:
+    enabled: false
+camel:
+  springboot:
+    name: camel-json-warmup
+    main-run-controller: true
+warmup:
+  order: ${WARMUP_ORDER:hi,mr,es,fr,ar,fa}   # the optional languages; the languages the child used lately go first
+  max-loaded: ${WARMUP_MAX_LOADED:3}         # Edge holds at most this many models when it is the warm-up that loads (the language being read is never pushed out)
+  gap-seconds: ${WARMUP_GAP_SECONDS:20}      # at least this long between two loads
+  backoff-minutes: ${WARMUP_BACKOFF_MIN:10}  # a model that failed is left alone this long
+  max-cpu: ${WARMUP_MAX_CPU:0.6}             # no load while the PC is busier than this
+  min-free-mb: ${WARMUP_MIN_FREE_MB:1200}    # no load while less memory than this is free

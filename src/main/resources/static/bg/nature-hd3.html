@@ -1,0 +1,293 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>Nature HD 3D background</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#9fd4f5}canvas{display:block;width:100%;height:100%}</style></head><body>
+<!-- V5.2 - NEW file (nature-hd.html is kept untouched). A realistic, layered "3D" nature scene drawn by code (no picture files, nothing from the internet):
+     misty sunrise sky, a glowing sun with soft rays, volumetric clouds, 4 mountain/hill layers with atmospheric haze, pine and broadleaf trees, a lake that
+     mirrors the sky, and a flower meadow. Depth comes from PARALLAX: every layer drifts at its own speed, the camera sways gently.
+     MADE FOR SLOW PCs: the heavy parts (sky, mountains, trees, meadow, clouds) are painted ONCE into off-screen layers; each frame only copies a few
+     layers, so the cost is a few image copies at <= 24 frames/second. It measures itself: if frames are slow it drops to 12 fps, then to a still picture.
+     It stops completely while the tab is hidden and stays a still picture when the PC asks for less motion. ES5 (old Edge). -->
+<canvas id="c"></canvas>
+<script>
+(function () {
+  'use strict';
+  var cv = document.getElementById('c'), ctx = cv.getContext('2d'), W = 0, H = 0, S = 1;
+  var L = {}, clouds = [], motes = [], birds = [], bubbles = [], pops = [], parrot = null, t = 0, last = 0, fpsCap = 24, slow = 0, hidden = false, raf = 0, rng = 7;
+  var noGuard = /[?&]guard=0\b/.test(location.search);   /* V5.4.2: developer check only (bg/nature-hd3.html?guard=0) - the slow-PC back-off stays ON in the app */
+  var still = false; try { still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* old browser */ }
+  function rnd() { rng = (rng * 16807) % 2147483647; return (rng - 1) / 2147483646; }          // fixed seed: same scene every time
+  function R(a, b) { return a + rnd() * (b - a); }
+  function layer(w, h) { var c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; }
+
+  function size() {
+    S = Math.min(window.devicePixelRatio || 1, 1.5);                                             // sharp, but never more than 1.5x pixels (cheap on weak GPUs)
+    W = Math.max(320, window.innerWidth); H = Math.max(240, window.innerHeight);
+    cv.width = Math.round(W * S); cv.height = Math.round(H * S); build();
+  }
+  function ridge(g, w, base, amp, rough, seed, fill, haze, topCol) {
+    rng = seed; var pts = [], x, y, i, n = 90;
+    for (i = 0; i <= n; i++) { x = w * i / n; y = base - amp * (0.5 + 0.5 * Math.sin(i * rough + seed) * Math.cos(i * rough * 0.37 + seed * 0.3)) - R(0, amp * 0.18); pts.push([x, y]); }
+    var gr = g.createLinearGradient(0, base - amp * 1.2, 0, base + amp); gr.addColorStop(0, topCol); gr.addColorStop(0.35, fill); gr.addColorStop(1, haze);
+    g.fillStyle = gr; g.beginPath(); g.moveTo(0, g.canvas.height); for (i = 0; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineTo(w, g.canvas.height); g.closePath(); g.fill();
+    return pts;
+  }
+  function tree(g, x, y, h, kind, col, col2) {
+    g.fillStyle = '#3b2a1c'; g.fillRect(x - h * 0.025, y - h * 0.22, h * 0.05, h * 0.22);
+    var k, w;
+    if (kind === 0) { for (k = 0; k < 5; k++) { w = h * (0.36 - k * 0.055); g.fillStyle = k % 2 ? col : col2; g.beginPath(); g.moveTo(x, y - h * (0.30 + k * 0.17)); g.lineTo(x - w, y - h * (0.08 + k * 0.15)); g.lineTo(x + w, y - h * (0.08 + k * 0.15)); g.closePath(); g.fill(); } }
+    else { for (k = 0; k < 4; k++) { g.fillStyle = k % 2 ? col : col2; g.beginPath(); g.arc(x + (k - 1.5) * h * 0.09, y - h * (0.5 + (k % 2) * 0.12), h * (0.26 - k * 0.012), 0, 6.3); g.fill(); } }
+  }
+  function build() {
+    var w = W * S, h = H * S, g, i, x, y, gr, hor = h * 0.58;
+    /* sky + sun (painted once) */
+    L.sky = layer(w, h); g = L.sky.getContext('2d');
+    gr = g.createLinearGradient(0, 0, 0, hor); gr.addColorStop(0, '#2f7fd0'); gr.addColorStop(0.55, '#8cc8f0'); gr.addColorStop(1, '#ffe7b8'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    gr = g.createRadialGradient(w * 0.72, hor * 0.55, 0, w * 0.72, hor * 0.55, w * 0.42); gr.addColorStop(0, 'rgba(255,248,214,.95)'); gr.addColorStop(0.12, 'rgba(255,230,160,.55)'); gr.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fffbe8'; g.beginPath(); g.arc(w * 0.72, hor * 0.55, w * 0.018, 0, 6.3); g.fill();
+    /* far mountains, snow caps, 2 hill layers - each wider than the screen so it can drift */
+    var ww = w * 1.25;
+    L.m1 = layer(ww, h); g = L.m1.getContext('2d');
+    var p = ridge(g, ww, hor - h * 0.02, h * 0.30, 0.55, 11, '#8aa6c8', '#c9d9ea', '#eef5ff');
+    g.fillStyle = 'rgba(255,255,255,.9)'; for (i = 2; i < p.length - 2; i++) if (p[i][1] < hor - h * 0.22 && p[i][1] < p[i - 1][1] && p[i][1] < p[i + 1][1]) { g.beginPath(); g.moveTo(p[i][0], p[i][1]); g.lineTo(p[i][0] - w * 0.02, p[i][1] + h * 0.05); g.lineTo(p[i][0] + w * 0.02, p[i][1] + h * 0.05); g.closePath(); g.fill(); }
+    L.m2 = layer(ww, h); g = L.m2.getContext('2d'); ridge(g, ww, hor + h * 0.02, h * 0.20, 0.7, 23, '#5f8f9c', '#a8cbc8', '#d4e8da');
+    L.m3 = layer(ww, h); g = L.m3.getContext('2d'); ridge(g, ww, hor + h * 0.07, h * 0.15, 0.9, 37, '#3f7a52', '#7fb283', '#a9d2a0');
+    for (rng = 5, i = 0; i < 70; i++) tree(g, R(0, ww), hor + h * 0.075 + R(0, h * 0.02), h * R(0.05, 0.08), 0, '#2f6b45', '#255a39');
+    /* lake: mirrors the sky, with bright streaks */
+    L.lake = layer(w, h * 0.16); g = L.lake.getContext('2d'); gr = g.createLinearGradient(0, 0, 0, h * 0.16);
+    gr.addColorStop(0, '#d9efff'); gr.addColorStop(0.5, '#6fb3dc'); gr.addColorStop(1, '#2f7fb0'); g.fillStyle = gr; g.fillRect(0, 0, w, h * 0.16);
+    for (rng = 3, i = 0; i < 60; i++) { g.fillStyle = 'rgba(255,255,255,' + R(0.08, 0.28).toFixed(2) + ')'; g.fillRect(R(0, w), R(0, h * 0.16), R(w * 0.03, w * 0.1), Math.max(1, S)); }
+    /* near hills, trees and the flower meadow */
+    L.near = layer(ww, h); g = L.near.getContext('2d');
+    ridge(g, ww, h * 0.80, h * 0.14, 0.45, 51, '#3f9a4a', '#5fb85a', '#2f7a3c');
+    for (rng = 9, i = 0; i < 26; i++) { x = R(0, ww); tree(g, x, h * 0.80 + R(0, h * 0.03), h * R(0.16, 0.30), i % 3 ? 0 : 1, '#2d7a3f', '#226633'); }
+    L.fore = layer(w, h * 0.30); g = L.fore.getContext('2d'); gr = g.createLinearGradient(0, 0, 0, h * 0.30); gr.addColorStop(0, '#58b04e'); gr.addColorStop(1, '#2a7a35'); g.fillStyle = gr; g.fillRect(0, 0, w, h * 0.30);
+    var cols = ['#ff5d73', '#ffd23f', '#ffffff', '#c77dff', '#ff9f43', '#4dd0e1'];
+    for (rng = 21, i = 0; i < 520; i++) { x = R(0, w); y = R(h * 0.02, h * 0.30); var s = (1 + y / (h * 0.30) * 3.2) * S;
+      g.strokeStyle = 'rgba(30,90,40,.7)'; g.lineWidth = Math.max(1, s * 0.3); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + s * 3); g.stroke();
+      g.fillStyle = cols[i % cols.length]; g.beginPath(); g.arc(x, y, s, 0, 6.3); g.fill(); g.fillStyle = 'rgba(255,200,0,.9)'; g.beginPath(); g.arc(x, y, s * 0.35, 0, 6.3); g.fill(); }
+    g.globalCompositeOperation = 'destination-in'; gr = g.createLinearGradient(0, 0, 0, h * 0.30); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.28, 'rgba(0,0,0,1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h * 0.30); g.globalCompositeOperation = 'source-over';
+    /* cloud sprites (soft puffs) */
+    clouds = []; rng = 77;
+    for (i = 0; i < 6; i++) { var cw = w * R(0.16, 0.28), ch = cw * 0.38, c = layer(cw, ch), cg = c.getContext('2d'), k;
+      for (k = 0; k < 9; k++) { var cx = R(cw * 0.15, cw * 0.85), cy = R(ch * 0.4, ch * 0.55), r = ch * R(0.25, 0.4), rg = cg.createRadialGradient(cx, cy, 0, cx, cy, r);
+        rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(0.6, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); cg.fillStyle = rg; cg.fillRect(cx - r, cy - r, r * 2, r * 2); }
+      clouds.push({ c: c, x: R(0, w), y: R(h * 0.05, h * 0.34), v: R(2, 6) * (1 + i * 0.1), a: R(0.55, 0.9) }); }
+    motes = []; for (i = 0; i < (slow > 1 ? 0 : 36); i++) motes.push({ x: R(0, w), y: R(h * 0.45, h * 0.95), v: R(4, 12), ph: R(0, 6.3), r: R(1, 2.4) * S });
+    /* V5.4.2 (owner, 4 Dec 2026): MORE birds (was 4) - single birds plus a small V-flock; they fly towards the School Login strip on the right and rise away
+       before they reach it ("closer, but not too close"). Old line:
+    birds = []; for (i = 0; i < (slow > 0 ? 0 : 4); i++) birds.push({ x: R(0, w), y: R(h * 0.08, h * 0.28), v: R(18, 34), ph: R(0, 6.3), s: R(0.8, 1.4) * S }); */
+    birds = []; var nb = slow > 1 ? 0 : slow > 0 ? 4 : 9;
+    for (i = 0; i < nb; i++) birds.push({ x: R(0, w * 0.8), y: R(h * 0.06, h * 0.34), y0: 0, v: R(20, 40), ph: R(0, 6.3), s: R(1.0, 1.9) * S, c: i % 3 ? 'rgba(40,40,60,' : 'rgba(70,45,30,' });
+    if (slow < 1) { var fx = R(-w * 0.2, w * 0.3), fy = h * R(0.12, 0.22); for (i = 0; i < 5; i++) birds.push({ x: fx - Math.abs(i - 2) * 22 * S, y: fy + Math.abs(i - 2) * 11 * S * (i < 2 ? -1 : 1) * 0.6, y0: 0, v: 30, ph: i * 0.7, s: 1.4 * S, c: 'rgba(35,35,55,' }); }
+    for (i = 0; i < birds.length; i++) birds[i].y0 = birds[i].y;
+    /* V5.4.2: water bubbles rise from the bottom, drift towards the School Login strip and burst before they get too close */
+    bubbles = []; pops = []; for (i = 0; i < (slow > 1 ? 0 : slow > 0 ? 6 : 14); i++) bubbles.push(newBubble(true));
+    /* V5.4.2: a scarlet macaw perched on a branch of the tree under the School Login marker (right side) */
+    parrot = { k: Math.max(0.6, Math.min(1.2, H / 1000)) * 1.25 * S, blinkAt: 2, flapAt: 2.5, spr: null };   /* V5.4.2: bigger (was 0.8) */
+  }
+  /* ---------- V5.4.2: bubbles ---------- */
+  function goalX() { return cv.width - 250 * S; }                                    // the School Login strip is ~60 px wide at the right edge: stop ~190 px before it
+  function newBubble(anyY) {
+    var w = cv.width, h = cv.height;
+    return { x: R(w * 0.15, w * 0.8), y: anyY ? R(h * 0.45, h * 1.05) : h + R(10, 80) * S, r: R(7, 20) * S, vy: R(26, 52) * S, ph: R(0, 6.3), top: R(h * 0.2, h * 0.5) };
+  }
+  function drawBubbles(dt) {
+    var w = cv.width, h = cv.height, gx = goalX(), i, b, g;
+    for (i = 0; i < bubbles.length; i++) {
+      b = bubbles[i];
+      b.y -= b.vy * dt; b.x += ((gx - b.x) * 0.09 + Math.sin(t * 1.7 + b.ph) * 14 * S) * dt;
+      if (b.y < b.top || b.x > gx) { pops.push({ x: b.x, y: b.y, r: b.r, a: 0 }); bubbles[i] = newBubble(false); continue; }
+      g = ctx.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.1, b.x, b.y, b.r);
+      g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(0.45, 'rgba(200,240,255,.14)'); g.addColorStop(0.8, 'hsla(' + Math.round((t * 40 + b.ph * 60) % 360) + ',90%,80%,.35)'); g.addColorStop(1, 'rgba(255,255,255,.85)');   /* V5.4.2: a soapy rainbow rim */
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.3); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(1, S); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(b.x - b.r * 0.38, b.y - b.r * 0.42, b.r * 0.16, 0, 6.3); ctx.fill();
+    }
+    for (i = pops.length - 1; i >= 0; i--) {                                         // the burst: a ring that widens + tiny droplets, gone in 0.4 s
+      var p = pops[i]; p.a += dt / 0.4; if (p.a >= 1) { pops.splice(i, 1); continue; }
+      ctx.globalAlpha = 1 - p.a; ctx.strokeStyle = 'rgba(230,248,255,.95)'; ctx.lineWidth = Math.max(1, S);
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + p.a * 0.9), 0, 6.3); ctx.stroke();
+      ctx.fillStyle = 'rgba(220,245,255,.9)';
+      for (var k = 0; k < 7; k++) { var an = k * 0.9 + p.r, d = p.r * (1 + p.a * 2.2); ctx.beginPath(); ctx.arc(p.x + Math.cos(an) * d, p.y + Math.sin(an) * d, Math.max(1, S * 1.4 * (1 - p.a)), 0, 6.3); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  /* ---------- V5.4.2: the scarlet macaw on its own tree, right side under the School Login marker ----------
+     Drawn by code with depth: a lit sphere-shaded body, scalloped feathers, separate long tail feathers, separate blue flight feathers that FAN OUT while it
+     flaps (both wings), a wet glossy eye, a two-tone hooked beak, toes wrapped round the branch, a soft cast shadow and a cool rim light from the sky.
+     The tree and branch are painted ONCE into their own layer; only the bird is drawn each frame. */
+  function ell(c, x, y, rx, ry, rot) { c.beginPath(); if (c.ellipse) c.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot || 0, 0, 6.3); else c.arc(x, y, Math.max(rx, ry), 0, 6.3); }
+  function parrotSpot() { return { x: cv.width - 330 * S, y: cv.height * 0.585 }; }
+  function buildPerch() {
+    var k = parrot.k, sp = parrotSpot(), pw = 260 * k, ph = cv.height - sp.y + 60 * k, c = layer(pw * 2, ph + 160 * k), g = c.getContext('2d'), ox = pw, oy = 160 * k, i, x, y, r, gr;
+    /* trunk from the meadow up to the branch, a little to the right of the bird */
+    gr = g.createLinearGradient(ox + 40 * k, 0, ox + 80 * k, 0); gr.addColorStop(0, '#3d2814'); gr.addColorStop(0.45, '#7a5330'); gr.addColorStop(1, '#2a1a0c');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(ox + 44 * k, oy + ph); g.quadraticCurveTo(ox + 52 * k, oy + 60 * k, ox + 60 * k, oy - 40 * k); g.lineTo(ox + 82 * k, oy - 36 * k);
+    g.quadraticCurveTo(ox + 76 * k, oy + 60 * k, ox + 86 * k, oy + ph); g.closePath(); g.fill();
+    /* leaf clusters behind and around (3D balls: lit top-left, shaded bottom-right) */
+    rng = 404;
+    for (i = 0; i < 16; i++) {
+      x = ox + R(20, 170) * k; y = oy + R(-120, 10) * k; r = R(22, 40) * k;
+      gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); gr.addColorStop(0, '#6cc46a'); gr.addColorStop(0.55, '#2f8a3f'); gr.addColorStop(1, '#174f25');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill();
+    }
+    /* the branch the bird sits on: round, with bark lines and its own shadow */
+    gr = g.createLinearGradient(0, oy - 8 * k, 0, oy + 10 * k); gr.addColorStop(0, '#a77a4c'); gr.addColorStop(0.45, '#6b4724'); gr.addColorStop(1, '#2b1b0c');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(ox - 70 * k, oy - 2 * k); g.quadraticCurveTo(ox, oy - 10 * k, ox + 70 * k, oy - 14 * k); g.lineTo(ox + 72 * k, oy + 2 * k);
+    g.quadraticCurveTo(ox, oy + 7 * k, ox - 70 * k, oy + 8 * k); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(40,24,10,.45)'; g.lineWidth = Math.max(1, k * 0.8);
+    for (i = 0; i < 9; i++) { x = ox - 60 * k + i * 15 * k; g.beginPath(); g.moveTo(x, oy - 3 * k); g.lineTo(x + 7 * k, oy - 4 * k); g.stroke(); }
+    gr = g.createRadialGradient(ox - 60 * k, oy - 10 * k, 2 * k, ox - 60 * k, oy - 10 * k, 18 * k); gr.addColorStop(0, '#7fd17a'); gr.addColorStop(1, '#2a7a35');
+    g.fillStyle = gr; ell(g, ox - 62 * k, oy - 10 * k, 16 * k, 7 * k, -0.4); g.fill();                        // a leaf at the branch tip
+    parrot.perch = c; parrot.ox = ox; parrot.oy = oy;
+  }
+  function feather(c, len, wid, c1, c2, c3) {                                        // one long feather pointing down (+y) from (0,0), lit on its left
+    var gr = c.createLinearGradient(-wid, 0, wid, 0); gr.addColorStop(0, c1); gr.addColorStop(0.5, c2); gr.addColorStop(1, c3);
+    c.fillStyle = gr; c.beginPath(); c.moveTo(-wid * 0.6, 0); c.quadraticCurveTo(-wid, len * 0.55, 0, len); c.quadraticCurveTo(wid, len * 0.55, wid * 0.6, 0); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = Math.max(0.6, wid * 0.08); c.beginPath(); c.moveTo(0, 1); c.lineTo(0, len * 0.96); c.stroke();
+  }
+  function wing(c, k, flap, far) {                                                    // shoulder at (0,0); folded = pointing down the back
+    var i, open = flap;
+    /* blue flight feathers - they fan out as the wing opens */
+    for (i = 4; i >= 0; i--) {
+      c.save(); c.translate((2 + i * 1.6) * k, (14 + i * 2) * k); c.rotate(-0.08 + i * 0.05 - open * (0.2 + i * 0.16));
+      feather(c, (42 + i * 3) * k, 6.5 * k, far ? '#163f86' : '#3a86f0', far ? '#10306a' : '#1f5fd0', far ? '#0a1f48' : '#123d8f'); c.restore();
+    }
+    /* green band and yellow shoulder coverts: rows of overlapping rounded feathers */
+    var rows = [['#3fb04c', '#23803a', 8, 12], ['#ffd52a', '#d99a00', 6, 4]];
+    for (var r = 0; r < rows.length; r++) {
+      for (i = 0; i < 5; i++) {
+        var x = (-5 + i * 3.4) * k, y = (rows[r][2] + (i % 2) * 2 - r * 2) * k, rr = (6.5 - r) * k;
+        var gr = c.createRadialGradient(x - rr * 0.3, y - rr * 0.4, rr * 0.1, x, y, rr); gr.addColorStop(0, far ? rows[r][1] : rows[r][0]); gr.addColorStop(1, rows[r][1]);
+        c.fillStyle = gr; ell(c, x, y + rr * 0.3, rr, rr * 1.3, 0.2); c.fill();
+      }
+    }
+    var gr2 = c.createRadialGradient(-2 * k, -2 * k, 1 * k, 0, 2 * k, 10 * k); gr2.addColorStop(0, '#ff5e48'); gr2.addColorStop(1, '#b3121a');
+    c.fillStyle = gr2; ell(c, 0, 0, 9 * k, 8 * k, 0); c.fill();                       // the red top of the wing, joining the body
+  }
+  function drawParrot() {
+    if (!parrot) return;
+    var k = parrot.k, sp = parrotSpot(), g, i;
+    if (!parrot.perch) buildPerch();
+    ctx.drawImage(parrot.perch, sp.x - parrot.ox, sp.y - parrot.oy);
+    /* the bird is drawn into its own small picture, redrawn ~8 times a second at rest and every frame only while it flaps - cheap on slow PCs */
+    var flapping = t > parrot.flapAt && t - parrot.flapAt < 1.7;
+    if (!parrot.spr) { parrot.spr = layer(220 * k, 300 * k); parrot.sx = 110 * k; parrot.sy = 160 * k; parrot.st = -1; }
+    if (flapping || t - parrot.st > 0.12 || parrot.st < 0 || t < parrot.st) {
+      parrot.st = t; var main = ctx; ctx = parrot.spr.getContext('2d'); ctx.clearRect(0, 0, parrot.spr.width, parrot.spr.height);
+      try { birdPose(k, parrot.sx, parrot.sy); } finally { ctx = main; }
+    }
+    ctx.drawImage(parrot.spr, sp.x - parrot.sx, sp.y - parrot.sy);
+  }
+  function birdPose(k, ox, oy) {
+    var g, i, sp = { x: ox, y: oy };
+    var breath = 1 + 0.018 * Math.sin(t * 2.2), sway = Math.sin(t * 0.9) * 0.05, bob = Math.sin(t * 1.3) * 0.07 + (Math.sin(t * 0.37) > 0.92 ? 0.22 : 0);
+    /* V5.4.2 (owner, 15:49: "the macaw should flap its wings"): every 3-6 s a burst of 4 wing beats (1.6 s), both wings, a gentle lift of the body */
+    var flap = 0, lift = 0; if (t > parrot.flapAt) { var f = (t - parrot.flapAt) / 1.6; if (f >= 1) parrot.flapAt = t + R(3, 6); else { flap = Math.abs(Math.sin(f * Math.PI * 4)) * Math.sin(f * Math.PI); lift = Math.sin(f * Math.PI) * 7 * k; } }
+    var blink = false; if (t > parrot.blinkAt) { if (t - parrot.blinkAt > 0.13) parrot.blinkAt = t + R(2.5, 5); else blink = true; }
+    ctx.save(); ctx.translate(sp.x, sp.y);
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; ell(ctx, 6 * k, 3 * k, 24 * k, 4 * k, 0); ctx.fill();                  // cast shadow on the branch
+    /* tail: 3 long feathers behind the branch (red, blue tips), swaying */
+    ctx.save(); ctx.translate(6 * k, -16 * k - lift); ctx.rotate(sway);
+    [[-0.10, 92, '#d8231f', '#a50f16', '#5e070c'], [0.10, 88, '#e02a22', '#b0121a', '#6a080e'], [0, 112, '#ff4a35', '#c4161c', '#6e080d']].forEach(function (q) {
+      ctx.save(); ctx.rotate(q[0]); feather(ctx, q[1] * k, 7 * k, q[2], q[3], q[4]);
+      var gt = ctx.createLinearGradient(0, q[1] * k * 0.6, 0, q[1] * k); gt.addColorStop(0, 'rgba(40,110,230,0)'); gt.addColorStop(1, 'rgba(30,90,220,.95)');
+      ctx.fillStyle = gt; ctx.beginPath(); ctx.moveTo(-6 * k, q[1] * k * 0.55); ctx.quadraticCurveTo(-5 * k, q[1] * k * 0.8, 0, q[1] * k); ctx.quadraticCurveTo(5 * k, q[1] * k * 0.8, 6 * k, q[1] * k * 0.55); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    });
+    ctx.restore();
+    /* the FAR wing, behind the body - seen while it flaps */
+    if (flap > 0.04) { ctx.save(); ctx.translate(-4 * k, -50 * k - lift); ctx.scale(-1, 1); ctx.rotate(-flap * 1.9); wing(ctx, k, flap, true); ctx.restore(); }
+    /* body: a lit, shaded egg with scalloped chest feathers */
+    ctx.save(); ctx.translate(0, -36 * k - lift); ctx.rotate(0.12); ctx.scale(breath, breath);
+    g = ctx.createRadialGradient(-8 * k, -14 * k, 2 * k, 0, 0, 34 * k); g.addColorStop(0, '#ff6a52'); g.addColorStop(0.45, '#de1d1f'); g.addColorStop(0.85, '#8c0b10'); g.addColorStop(1, '#5a060a');
+    ctx.fillStyle = g; ell(ctx, 0, 0, 17 * k, 30 * k, 0); ctx.fill();
+    for (var row = 0; row < 6; row++) for (i = 0; i < 3; i++) {
+      var fx = (-11 + i * 6 + (row % 2) * 3) * k, fy = (-18 + row * 7) * k;
+      ctx.strokeStyle = 'rgba(255,150,130,' + (0.32 - row * 0.03).toFixed(2) + ')'; ctx.lineWidth = Math.max(0.6, 0.9 * k);
+      ctx.beginPath(); ctx.arc(fx, fy, 3.2 * k, 0.25, Math.PI - 0.25); ctx.stroke();
+      ctx.strokeStyle = 'rgba(70,0,6,.28)'; ctx.beginPath(); ctx.arc(fx, fy + 1.2 * k, 3.2 * k, 0.35, Math.PI - 0.35); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(170,215,255,.45)'; ctx.lineWidth = Math.max(1, 1.6 * k); ctx.beginPath(); ctx.ellipse ? ctx.ellipse(0, 0, 16.5 * k, 29.5 * k, 0, -1.2, 0.6) : 0; ctx.stroke();   // cool sky rim light on the back
+    ctx.restore();
+    /* the NEAR wing on the body's side */
+    ctx.save(); ctx.translate(5 * k, -52 * k - lift); ctx.rotate(0.05 - flap * 1.9); wing(ctx, k, flap, false); ctx.restore();
+    /* toes wrapped round the branch (over it) */
+    ctx.fillStyle = '#5d606b'; for (i = -1; i <= 1; i += 2) { ell(ctx, i * 6 * k, -4 * k, 3.4 * k, 6 * k, 0.15 * i); ctx.fill(); }
+    ctx.fillStyle = '#3d3f47'; for (i = -1; i <= 1; i += 2) { ell(ctx, i * 6 * k - 3 * k, 1 * k, 3 * k, 2 * k, 0); ctx.fill(); ell(ctx, i * 6 * k + 3 * k, 1 * k, 3 * k, 2 * k, 0); ctx.fill(); }
+    /* head - faces left into the scene, bobs */
+    ctx.save(); ctx.translate(-2 * k, -70 * k - lift); ctx.rotate(-0.12 + bob);
+    g = ctx.createRadialGradient(-6 * k, -8 * k, 1 * k, 0, 0, 17 * k); g.addColorStop(0, '#ff7058'); g.addColorStop(0.55, '#d61b1e'); g.addColorStop(1, '#7a080d');
+    ctx.fillStyle = g; ell(ctx, 0, 0, 14 * k, 13.5 * k, 0); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,160,140,.3)'; ctx.lineWidth = Math.max(0.6, 0.7 * k);
+    for (i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc((2 + i * 2.5) * k, (-8 + i * 3) * k, 3 * k, 0.3, Math.PI - 0.3); ctx.stroke(); }
+    g = ctx.createRadialGradient(-8 * k, -1 * k, 1 * k, -6 * k, 1 * k, 9 * k); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#e2d9cc');
+    ctx.fillStyle = g; ell(ctx, -6.5 * k, 1 * k, 7.5 * k, 6.6 * k, -0.2); ctx.fill();                       // bare white face patch
+    ctx.strokeStyle = 'rgba(200,60,60,.5)'; ctx.lineWidth = Math.max(0.5, 0.5 * k);
+    for (i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-12 * k, (-1 + i * 2) * k); ctx.quadraticCurveTo(-7 * k, (-2 + i * 2) * k, -2 * k, (0 + i * 2.2) * k); ctx.stroke(); }
+    if (blink) { ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = Math.max(1, 1.2 * k); ctx.beginPath(); ctx.moveTo(-10 * k, -3.5 * k); ctx.quadraticCurveTo(-7 * k, -2 * k, -4 * k, -3.5 * k); ctx.stroke(); }
+    else {
+      g = ctx.createRadialGradient(-7.5 * k, -4 * k, 0.5 * k, -7 * k, -3.5 * k, 3.4 * k); g.addColorStop(0, '#fffbe0'); g.addColorStop(1, '#e8d37a');
+      ctx.fillStyle = g; ell(ctx, -7 * k, -3.5 * k, 3.3 * k, 3.3 * k, 0); ctx.fill();                       // pale iris ring
+      ctx.fillStyle = '#0d0b0a'; ell(ctx, -7.4 * k, -3.5 * k, 1.8 * k, 1.9 * k, 0); ctx.fill();               // pupil
+      ctx.fillStyle = 'rgba(255,255,255,.95)'; ell(ctx, -8.1 * k, -4.4 * k, 0.75 * k, 0.75 * k, 0); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.5)'; ell(ctx, -6.6 * k, -2.7 * k, 0.4 * k, 0.4 * k, 0); ctx.fill();  // wet double glint
+    }
+    /* beak: ivory upper mandible darkening to a hooked tip, black lower mandible, both with a highlight */
+    g = ctx.createLinearGradient(-12 * k, -8 * k, -22 * k, 9 * k); g.addColorStop(0, '#fffdf6'); g.addColorStop(0.6, '#d8cfbf'); g.addColorStop(1, '#4a4440');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-11 * k, -7 * k); ctx.bezierCurveTo(-20 * k, -10 * k, -27 * k, -2 * k, -22 * k, 9 * k);
+    ctx.quadraticCurveTo(-20 * k, 2 * k, -16 * k, 2.5 * k); ctx.quadraticCurveTo(-13 * k, 1.5 * k, -11 * k, 3.5 * k); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = Math.max(0.6, 0.8 * k); ctx.beginPath(); ctx.moveTo(-12.5 * k, -6.5 * k); ctx.quadraticCurveTo(-19 * k, -8 * k, -22 * k, -2 * k); ctx.stroke();
+    g = ctx.createLinearGradient(0, 3 * k, 0, 10 * k); g.addColorStop(0, '#3a3532'); g.addColorStop(1, '#0e0c0b');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-11 * k, 3.5 * k); ctx.quadraticCurveTo(-18 * k, 3 * k, -17.5 * k, 8.5 * k); ctx.quadraticCurveTo(-12 * k, 10.5 * k, -9.5 * k, 6 * k); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  }
+  function draw() {
+    var w = cv.width, h = cv.height, hor = h * 0.58, sway = Math.sin(t * 0.12) * w * 0.012, ww = w * 1.25, i, o;
+    ctx.drawImage(L.sky, 0, 0);
+    for (i = 0; i < clouds.length; i++) { o = clouds[i]; var cx = (o.x + t * o.v * S) % (w + o.c.width) - o.c.width; ctx.globalAlpha = o.a; ctx.drawImage(o.c, cx, o.y); }
+    ctx.globalAlpha = 1;
+    ctx.drawImage(L.m1, -(ww - w) * 0.5 - sway * 0.25, 0);
+    ctx.drawImage(L.m2, -(ww - w) * 0.5 - sway * 0.55, 0);
+    ctx.drawImage(L.m3, -(ww - w) * 0.5 - sway * 0.9, 0);
+    ctx.drawImage(L.lake, 0, hor + h * 0.075);
+    ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff'; ctx.fillRect(w * (0.2 + 0.1 * Math.sin(t * 0.5)), hor + h * 0.1, w * 0.18, Math.max(1, S)); ctx.globalAlpha = 1;
+    ctx.drawImage(L.near, -(ww - w) * 0.5 - sway * 1.5, 0);
+    ctx.drawImage(L.fore, sway * 0.6 - w * 0.01, h * 0.68, w * 1.02, h * 0.32);
+    ctx.fillStyle = 'rgba(255,240,190,.5)';
+    for (i = 0; i < motes.length; i++) { o = motes[i]; o.y -= o.v * 0.016 * S; o.x += Math.sin(t + o.ph) * 0.3 * S; if (o.y < h * 0.4) o.y = h * 0.97; ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 2 + o.ph); ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 6.3); ctx.fill(); }
+    ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(40,40,60,.75)'; ctx.lineWidth = Math.max(1, S);
+    /* V5.4.2: towards the School Login strip, then they rise and fade away before reaching it. Old line:
+    for (i = 0; i < birds.length; i++) { o = birds[i]; o.x += o.v * 0.016 * S; if (o.x > w + 30) o.x = -30; var f = ...; ctx.stroke(); } */
+    var turn = goalX() - 60 * S;
+    for (i = 0; i < birds.length; i++) {
+      o = birds[i]; o.x += o.v * 0.016 * S;
+      var over = Math.max(0, (o.x - turn) / (140 * S)); o.y = o.y0 - over * over * 90 * S;
+      if (over >= 1) { o.x = -R(30, 300) * S; o.y0 = o.y = R(h * 0.06, h * 0.34); over = 0; }
+      var f = Math.sin(t * 7 + o.ph) * 5 * o.s;
+      ctx.strokeStyle = o.c + (0.8 * (1 - over)).toFixed(2) + ')';
+      ctx.beginPath(); ctx.moveTo(o.x - 9 * o.s, o.y - f); ctx.quadraticCurveTo(o.x - 4 * o.s, o.y - 3 * o.s, o.x, o.y); ctx.quadraticCurveTo(o.x + 4 * o.s, o.y - 3 * o.s, o.x + 9 * o.s, o.y - f); ctx.stroke();
+    }
+    drawParrot(); drawBubbles(0.016 * Math.max(1, 24 / fpsCap));
+    ctx.globalAlpha = 0.10 + 0.04 * Math.sin(t * 0.4); ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.moveTo(w * 0.72, hor * 0.5); ctx.lineTo(w * 0.35, h); ctx.lineTo(w * 0.55, h); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;   // soft light shaft
+  }
+  /* V5.4.2: the app "freezes" this scene while the person types or a page is prepared (js/v52-saver.js adds #wnFreeze). That style only paused CSS
+     animations - this canvas kept drawing. Now the drawing really stops (no CPU) and looks again twice a second. */
+  function frozen() { var f = document.getElementById('wnFreeze'); return !!f && !f.disabled; }
+  var napT = 0;
+  function frame(ts) {
+    raf = 0; if (hidden) return;
+    if (frozen()) { last = 0; if (!napT) napT = setTimeout(function () { napT = 0; go(); }, 500); return; }
+    var gap = 1000 / fpsCap;
+    if (ts - last >= gap - 2) {
+      var dt = ts - last; last = ts; t += Math.min(dt, 100) / 1000;
+      var a = window.performance && performance.now ? performance.now() : 0; draw(); var cost = (window.performance && performance.now ? performance.now() : 0) - a;
+      if (cost > 14 && !noGuard) { slow++; if (slow === 3) { fpsCap = 12; build(); } if (slow === 12) { still = true; } } else if (slow > 0 && cost < 6 && slow < 3) slow--;     // measures itself and backs off
+    }
+    if (!still) raf = window.requestAnimationFrame(frame);
+  }
+  function go() { if (!raf && !hidden) raf = window.requestAnimationFrame(frame); }
+  document.addEventListener('visibilitychange', function () { hidden = document.hidden; if (hidden) { if (raf) { window.cancelAnimationFrame(raf); raf = 0; } } else { last = 0; go(); } });
+  var rz = 0; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { size(); draw(); }, 250); });
+  size(); draw(); if (!still) go();
+})();
+</script></body></html>

@@ -1,0 +1,163 @@
+/* V5.3.0 - NEW file. COSMOS WINDOW (js/v530-cosmos.js): far-sky wonders, live tutorials with two 3D-shaded presenters (Tara the astronaut, Dhruva the young astronomer),
+   "My space self", tonight's sky, quick guesses - plus the neon portal in the free right gap, the far-sky fact card in the free left strip and the flying comet panels.
+   Every moving part is a transform / opacity (GPU). Nothing moves while the window is shut, except the portal's slow glow - and that stops while the reader speaks,
+   while the person types (wn-pause), on a slow PC (wn-lite: one round only) and when the tab is hidden. */
+
+/* ---------- portal in the right gap + fact card in the left strip ---------- */
+.cz-portal { position: fixed; z-index: 55; width: 118px; height: 150px; cursor: pointer; border: 0; padding: 0; background: none; color: #e9f3ff; font: 700 12px/1.2 "Segoe UI", Arial, sans-serif; text-align: center; }
+.cz-portal .cz-ring { position: relative; display: block; width: 104px; height: 104px; margin: 0 auto 6px; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, #000 0 30%, #1b0a3a 46%, #0a1a40 70%, #02060f 100%);
+  box-shadow: 0 0 0 3px #e6b830, 0 0 0 6px rgba(120,80,255,.35), 0 0 22px 6px rgba(140,90,255,.55), inset 0 0 22px rgba(120,200,255,.6); }
+.cz-portal .cz-ring b { position: absolute; left: 50%; top: 50%; width: 130%; height: 130%; margin: -65% 0 0 -65%; border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(255,120,220,.0), rgba(255,120,220,.65), rgba(120,220,255,.0), rgba(120,255,200,.55), rgba(255,200,80,.0), rgba(180,120,255,.6), rgba(255,120,220,.0));
+  -webkit-filter: blur(6px); filter: blur(6px); animation: czSpin 14s linear infinite; }
+.cz-portal .cz-ring s { position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; margin: -17% 0 0 -17%; border-radius: 50%; background: #000; box-shadow: 0 0 14px 6px rgba(255,190,80,.55); }
+.cz-portal .cz-lbl { display: inline-block; padding: 3px 8px; border-radius: 10px; background: linear-gradient(#fff0a0, #e6b830 60%, #a87800); color: #2a1c00; box-shadow: 0 2px 4px rgba(0,0,0,.45), inset 0 1px 0 #fff; }
+.cz-portal:hover .cz-ring { box-shadow: 0 0 0 3px #ffe14d, 0 0 0 7px rgba(140,90,255,.5), 0 0 34px 10px rgba(160,110,255,.75), inset 0 0 26px rgba(140,220,255,.8); }
+.cz-fact { position: fixed; z-index: 54; width: 190px; padding: 10px 12px 12px; border-radius: 14px; color: #eaf4ff; font: 600 12.5px/1.35 "Segoe UI", Arial, sans-serif; cursor: pointer;
+  background: linear-gradient(160deg, rgba(20,10,50,.92), rgba(6,22,56,.92)); border: 1px solid rgba(160,120,255,.7);
+  box-shadow: 0 0 18px rgba(130,90,255,.45), inset 0 0 18px rgba(80,170,255,.25), 0 10px 18px rgba(0,0,0,.45); transition: opacity .6s, transform .6s; }
+.cz-fact b { display: block; color: #ffe14d; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; text-shadow: 0 0 8px rgba(255,214,60,.7); }
+.cz-fact.swap { opacity: 0; transform: translateY(6px); }
+body.cz-hide-side .cz-portal, body.cz-hide-side .cz-fact { display: none; }
+@keyframes czSpin { to { transform: rotate(360deg); } }
+
+/* ---------- the window ---------- */
+.cz-win { position: fixed; z-index: 7000; left: 2vw; top: 70px; width: 96vw; height: 86vh; max-width: 980px; max-height: 640px;
+  border-radius: 18px; overflow: hidden; color: #eaf4ff; font: 500 14px/1.45 "Segoe UI", Arial, sans-serif;
+  background: radial-gradient(ellipse at 20% 0%, #1b1050 0%, #070d26 55%, #02040c 100%);
+  box-shadow: 0 0 0 2px #e6b830, 0 0 0 5px rgba(140,90,255,.45), 0 0 40px rgba(140,90,255,.55), 0 24px 60px rgba(0,0,0,.7);
+  animation: czOpen .45s cubic-bezier(.2,.9,.3,1.2); display: flex; flex-direction: column; }
+@keyframes czOpen { from { opacity: 0; transform: scale(.85) translateY(20px); } to { opacity: 1; transform: none; } }
+.cz-win.out { animation: czClose .3s ease-in forwards; }
+@keyframes czClose { to { opacity: 0; transform: scale(.9) translateY(14px); } }
+.cz-gas { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; overflow: hidden; }
+.cz-gas i { position: absolute; width: 60%; height: 60%; border-radius: 50%; -webkit-filter: blur(40px); filter: blur(40px); opacity: .55; will-change: transform; }
+.cz-gas i:nth-child(1) { left: -10%; top: -10%; background: radial-gradient(circle, rgba(255,70,200,.9), rgba(255,70,200,0) 70%); animation: czGas1 22s ease-in-out infinite; }
+.cz-gas i:nth-child(2) { right: -15%; top: 20%; background: radial-gradient(circle, rgba(60,200,255,.85), rgba(60,200,255,0) 70%); animation: czGas2 26s ease-in-out infinite; }
+.cz-gas i:nth-child(3) { left: 25%; bottom: -25%; background: radial-gradient(circle, rgba(120,255,170,.6), rgba(120,255,170,0) 70%); animation: czGas3 30s ease-in-out infinite; }
+@keyframes czGas1 { 50% { transform: translate(18%, 14%) scale(1.15); } }
+@keyframes czGas2 { 50% { transform: translate(-20%, -10%) scale(.9); } }
+@keyframes czGas3 { 50% { transform: translate(10%, -18%) scale(1.2); } }
+.cz-stars { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; background-image:
+  radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 33% 72%, #cfe3ff, transparent), radial-gradient(1.5px 1.5px at 58% 26%, #fff, transparent),
+  radial-gradient(1px 1px at 76% 64%, #ffe9c0, transparent), radial-gradient(1px 1px at 88% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 22% 88%, #fff, transparent),
+  radial-gradient(1px 1px at 46% 48%, #bfe0ff, transparent), radial-gradient(1px 1px at 66% 90%, #fff, transparent), radial-gradient(1px 1px at 94% 40%, #fff, transparent),
+  radial-gradient(1px 1px at 5% 50%, #ffd9f2, transparent); background-size: 340px 300px; opacity: .85; }
+.cz-stars.tw { background-size: 520px 410px; opacity: .6; animation: czTwinkle 4s ease-in-out infinite alternate; }
+@keyframes czTwinkle { from { opacity: .25; } to { opacity: .8; } }
+.cz-head { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: move; border-bottom: 1px solid rgba(160,120,255,.45);
+  background: linear-gradient(rgba(30,16,80,.85), rgba(10,14,40,.6)); }
+.cz-title { font: 800 18px/1.2 "Segoe UI", Arial, sans-serif; color: #ffe14d; text-shadow: 0 1px 0 #fff6c8, 1px 2px 0 #9c7400, 0 0 12px rgba(255,214,60,.55); }
+.cz-tabs { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.cz-tab, .cz-btn { border: 1px solid rgba(255,214,60,.6); border-radius: 10px; padding: 5px 11px; background: rgba(255,255,255,.06); color: #f4f8ff; font: 700 12.5px/1.2 "Segoe UI", Arial, sans-serif; cursor: pointer; }
+.cz-tab.on, .cz-btn.gold { background: linear-gradient(#fff0a0, #e6b830 60%, #a87800); color: #2a1c00; box-shadow: 0 0 12px rgba(255,214,60,.55); }
+.cz-tab:hover, .cz-btn:hover { box-shadow: 0 0 14px rgba(140,200,255,.6); }
+.cz-x { border: 0; background: none; color: #fff; font-size: 20px; cursor: pointer; padding: 0 4px; }
+.cz-body { position: relative; flex: 1; overflow: auto; padding: 14px; }
+
+/* gallery */
+.cz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.cz-card { position: relative; border-radius: 14px; overflow: hidden; cursor: pointer; background: rgba(8,14,40,.75); border: 1px solid rgba(140,110,255,.5);
+  box-shadow: 0 8px 16px rgba(0,0,0,.45); transition: transform .25s, box-shadow .25s; }
+.cz-card:hover { transform: translateY(-4px) rotateX(4deg); box-shadow: 0 0 22px rgba(140,90,255,.65), 0 14px 22px rgba(0,0,0,.5); }
+.cz-card .cz-vis { height: 120px; }
+.cz-card h4 { margin: 8px 10px 2px; color: #ffe14d; font-size: 14.5px; }
+.cz-card p { margin: 0 10px 10px; font-size: 12.5px; color: #cfe0ff; }
+.cz-card .rare { position: absolute; right: 8px; top: 8px; padding: 1px 7px; border-radius: 8px; font-size: 10.5px; font-weight: 800; color: #2a0030; background: linear-gradient(#ffb3f0, #ff5fd2); box-shadow: 0 0 10px rgba(255,95,210,.8); }
+.cz-vis svg { display: block; width: 100%; height: 100%; }
+
+/* tutorial stage */
+.cz-stage { position: relative; height: 330px; border-radius: 14px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #0c1640, #02040c 75%); border: 1px solid rgba(140,110,255,.5); }
+.cz-stage .cz-vis { position: absolute; left: 30%; right: 30%; top: 6%; height: 70%; }
+.cz-stage video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.cz-actor { position: absolute; bottom: -4px; width: 190px; height: 300px; transition: transform .4s, filter .4s; -webkit-filter: drop-shadow(0 10px 14px rgba(0,0,0,.6)); filter: drop-shadow(0 10px 14px rgba(0,0,0,.6)); }
+.cz-actor.tara { left: 2%; } .cz-actor.dhruva { right: 2%; }
+.cz-actor svg { width: 100%; height: 100%; overflow: visible; }
+.cz-actor .float { animation: czFloat 5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.cz-actor.dhruva .float { animation: czBreath 4s ease-in-out infinite; }
+.cz-actor .lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: czBlink 4.6s infinite; }
+.cz-actor.dhruva .lid { animation-delay: 1.3s; }
+.cz-actor .mouth-o { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(.15); }
+.cz-actor.talk .mouth-o { animation: czTalk .19s ease-in-out infinite alternate; }
+.cz-actor .arm { transform-box: fill-box; transform-origin: 15% 10%; }
+.cz-actor.talk .arm { animation: czGesture 2.2s ease-in-out infinite; }
+.cz-actor .head { transform-box: fill-box; transform-origin: 50% 90%; }
+.cz-actor.talk .head { animation: czNod 2.8s ease-in-out infinite; }
+.cz-actor.talk { transform: scale(1.04); -webkit-filter: drop-shadow(0 0 14px rgba(255,214,60,.55)) drop-shadow(0 10px 14px rgba(0,0,0,.6)); filter: drop-shadow(0 0 14px rgba(255,214,60,.55)) drop-shadow(0 10px 14px rgba(0,0,0,.6)); }
+.cz-actor:not(.talk) { -webkit-filter: brightness(.82) drop-shadow(0 10px 14px rgba(0,0,0,.6)); filter: brightness(.82) drop-shadow(0 10px 14px rgba(0,0,0,.6)); }
+@keyframes czFloat { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-10px) rotate(1.5deg); } }
+@keyframes czBreath { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.012); } }
+@keyframes czBlink { 0%, 94%, 100% { transform: scaleY(0); } 96.5% { transform: scaleY(1); } }
+@keyframes czTalk { from { transform: scaleY(.15); } to { transform: scaleY(1); } }
+@keyframes czGesture { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-14deg); } 60% { transform: rotate(6deg); } }
+@keyframes czNod { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(-2.5deg); } 70% { transform: rotate(2deg); } }
+.cz-sub { position: absolute; left: 22%; right: 22%; bottom: 12px; padding: 8px 12px; border-radius: 12px; text-align: center; font: 600 15px/1.4 "Segoe UI", "Nirmala UI", Arial, sans-serif;
+  background: rgba(4,8,26,.78); border: 1px solid rgba(255,214,60,.55); box-shadow: 0 0 14px rgba(140,90,255,.45); }
+.cz-sub b { color: #ffe14d; }
+.cz-ctrl { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.cz-dots { display: flex; gap: 5px; margin-left: 6px; } .cz-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.25); } .cz-dots i.on { background: #ffe14d; box-shadow: 0 0 8px #ffe14d; }
+.cz-quiz { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px dashed rgba(255,214,60,.5); }
+.cz-quiz .q { font-weight: 700; margin-bottom: 6px; }
+.cz-quiz button { margin: 3px 6px 3px 0; }
+.cz-quiz button.right { background: linear-gradient(#9dffc8, #1f9d5c); color: #04210f; } .cz-quiz button.wrong { background: linear-gradient(#ffc0c0, #c94b4b); color: #2a0000; }
+.cz-note { font-size: 12px; color: #9fc4f2; margin-top: 8px; }
+
+/* my space self / sky */
+.cz-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 760px) { .cz-two { grid-template-columns: 1fr; } .cz-stage .cz-vis { left: 10%; right: 10%; } .cz-actor { width: 120px; height: 200px; } }
+.cz-box { padding: 12px; border-radius: 14px; background: rgba(8,14,40,.7); border: 1px solid rgba(140,110,255,.45); }
+.cz-box h4 { margin: 0 0 8px; color: #ffe14d; }
+.cz-box input { width: 90px; padding: 5px 8px; border-radius: 8px; border: 1px solid #e6b830; background: #0b1a3d; color: #fff; font: 700 14px "Segoe UI", Arial, sans-serif; }
+.cz-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.cz-tbl td { padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,.08); } .cz-tbl td:last-child { text-align: right; color: #ffe14d; font-weight: 700; }
+.cz-big { font-size: 15px; } .cz-big b { color: #7dffb0; }
+
+/* the visuals */
+.cz-anim-spin { transform-box: fill-box; transform-origin: center; animation: czSpin 6s linear infinite; }
+.cz-anim-spinf { transform-box: fill-box; transform-origin: center; animation: czSpin .9s linear infinite; }
+.cz-anim-pulse { transform-box: fill-box; transform-origin: center; animation: czPulse 2.4s ease-in-out infinite; }
+.cz-anim-transit { animation: czTransit 6s linear infinite; }
+.cz-anim-drift { animation: czDrift 9s ease-in-out infinite alternate; }
+.cz-anim-flash { transform-box: fill-box; transform-origin: center; animation: czFlash 3s ease-out infinite; }
+@keyframes czPulse { 50% { transform: scale(1.08); opacity: .85; } }
+@keyframes czTransit { from { transform: translateX(-70px); } to { transform: translateX(70px); } }
+@keyframes czDrift { from { transform: translate(-14px, 6px) rotate(-8deg); } to { transform: translate(14px, -6px) rotate(8deg); } }
+@keyframes czFlash { 0% { transform: scale(.2); opacity: 1; } 60%, 100% { transform: scale(1.6); opacity: 0; } }
+
+/* flying comet panel */
+.cz-fly { position: fixed; right: 0; z-index: 6500; width: 280px; max-width: 280px; padding: 12px 14px 12px 44px; border-radius: 16px; color: #f4f8ff; font: 600 13.5px/1.4 "Segoe UI", Arial, sans-serif; cursor: pointer;
+  background: linear-gradient(140deg, rgba(40,10,80,.95), rgba(6,30,70,.95)); border: 1px solid rgba(255,120,220,.75);
+  box-shadow: 0 0 22px rgba(255,90,210,.55), 0 0 40px rgba(90,200,255,.35), 0 12px 24px rgba(0,0,0,.5); animation: czFlyIn 1.1s cubic-bezier(.2,.9,.25,1.1) both, czPeek .9s 1.2s ease forwards; transition: transform .35s ease; }
+.cz-fly:hover { transform: translateX(0) !important; animation: none; }
+@keyframes czPeek { to { transform: translateX(calc(100% - 64px)); } }
+.cz-fly:before { content: "\2604\FE0F"; position: absolute; left: 12px; top: 10px; font-size: 22px; }
+.cz-fly:after { content: ""; position: absolute; right: 100%; top: 50%; width: 140px; height: 6px; margin-top: -3px; border-radius: 3px;
+  background: linear-gradient(90deg, rgba(255,120,220,0), rgba(255,120,220,.8), rgba(120,220,255,.95)); -webkit-filter: blur(2px); filter: blur(2px); animation: czTrail 1.1s ease-out forwards; }
+.cz-fly b { color: #ffe14d; display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
+.cz-fly.out { animation: czFlyOut .6s ease-in forwards; }
+@keyframes czFlyIn { from { transform: translateX(110vw) rotate(-6deg); opacity: 0; } 70% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes czTrail { from { opacity: 1; } to { opacity: 0; width: 20px; } }
+@keyframes czFlyOut { to { transform: translate(-40px, -30px) scale(.6); opacity: 0; } }
+
+/* never cost the reader anything */
+html.wn-pause .cz-portal *, html.wn-pause .cz-win * { animation-play-state: paused !important; }
+body.cz-reading .cz-portal .cz-ring b { animation-play-state: paused; }
+html.wn-lite .cz-gas i { animation: none !important; } html.wn-lite .cz-stars.tw { animation: none !important; }
+html.wn-lite .cz-portal .cz-ring b { animation-iteration-count: 1 !important; }
+html.wn-lite .cz-win .cz-actor *, html.wn-lite .cz-win .cz-vis * { animation-iteration-count: infinite !important; }   /* the window is opened on purpose: its people and pictures stay alive */
+@media (prefers-reduced-motion: reduce) { .cz-gas i, .cz-stars.tw, .cz-portal .cz-ring b { animation: none !important; } }
+
+.cz-win.min { top: auto !important; bottom: 6px; height: 46px; left: auto !important; right: 80px; width: 340px; }
+.cz-win.min .cz-body, .cz-win.min .cz-tabs { display: none; }
+.cz-portal { width: 104px; height: 128px; }
+.cz-portal .cz-ring { width: 88px; height: 88px; }
+
+/* the ONLY resident piece: a slim edge tab, mostly hidden off the left edge; it slides out when the mouse comes near (V5.3.0 rule: no fillers on the main screen) */
+.cz-edge { position: fixed; left: 0; z-index: 55; width: 44px; height: 120px; padding: 0; border: 0; border-radius: 0 14px 14px 0; cursor: pointer; color: #f4f8ff; opacity: .85;
+  background: linear-gradient(160deg, rgba(60,20,120,.92), rgba(8,30,80,.92)); border: 1px solid rgba(160,120,255,.7); border-left: 0;
+  box-shadow: 0 0 14px rgba(130,90,255,.55), inset 0 0 12px rgba(80,170,255,.3); transform: translateX(-30px); transition: transform .3s ease, opacity .3s; font: 700 12px/1.2 "Segoe UI", Arial, sans-serif; }
+.cz-edge span { display: block; font-size: 20px; margin-top: 12px; } .cz-edge em { display: block; font-style: normal; writing-mode: vertical-rl; margin: 6px auto 0; color: #ffe14d; letter-spacing: .08em; }
+.cz-edge:hover, .cz-edge:focus { transform: translateX(0); opacity: 1; }
+html.wn-pause .cz-edge, body.cz-reading .cz-edge { opacity: .6; }
+@media print { .cz-edge, .cz-fly, .cz-win { display: none !important; } }

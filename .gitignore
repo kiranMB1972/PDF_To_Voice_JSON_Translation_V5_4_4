@@ -1,0 +1,41 @@
+target/
+*.iml
+.idea/
+node_modules/
+package-lock.json
+config/db-secret.properties
+config/FIRST_ADMIN_LOGIN.txt
+tests/*.properties
+tests/*.json
+node_modules/
+config/school-seed.properties
+config/school-seed-users.sql
+*.log
+.env
+*.ZIP
+*.zip
+/tests/
+.env
+workbench/node_modules/
+language-service/target/
+
+config/cloud-secret.properties
+language-models/
+
+# Node.js + npm installed by the build (mvn -Pnpm)
+.node/
+
+config/Kiran_Admin_Login_V5_2.sql
+
+# V5.3.3.2: owner-only Drive settings (API key, OAuth client) are never committed
+config/vault-remote.properties
+config/vault-drive-oauth.json
+
+# V5.3.3.3 size fix: generated, never source - the vault lives in C:\Users\Public\WebNine\Vault and on Drive, editions are rebuilt by Build_all.bat
+.webnine-vault/
+offline-bundle/
+dist/
+bundled-runtimes/
+logs/
+EditionStudio/data/
+*.mv.db

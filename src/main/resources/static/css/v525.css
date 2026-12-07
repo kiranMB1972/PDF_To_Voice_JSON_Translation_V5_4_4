@@ -1,0 +1,35 @@
+/* V5.2.5 - NEW file (appearance only). Message lane in the free side area, 5-second reminders, boards a quarter inch lower, Arebhashe chip. */
+
+/* 1. the message lane (js/v525-flash.js places it beside the panels) */
+.wn-flash-lane { position: fixed; top: calc(var(--topbar-h, 72px) + 96px); z-index: 8990; display: flex; flex-direction: column; gap: 8px; pointer-events: none; box-sizing: border-box; }
+.wn-flash { pointer-events: auto; position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 10px 30px 12px 12px; border-radius: 14px; overflow: hidden;
+  background: linear-gradient(160deg, rgba(255,248,220,.98), rgba(250,228,160,.97)); color: #3a2a00; font: 14px/1.42 "Segoe UI", Arial, sans-serif;
+  border: 1px solid #b88a1e; box-shadow: 0 10px 26px rgba(0,10,40,.45), inset 0 1px 0 rgba(255,255,255,.8); animation: wnFlashIn .28s ease both; word-break: break-word; }
+.wn-flash.warn { background: linear-gradient(160deg, #fff1d6, #ffc46b); border-color: #c97a00; }
+.wn-flash.ok { background: linear-gradient(160deg, #eafff1, #a8ecc0); border-color: #2e9b5a; }
+.wn-flash.err { background: linear-gradient(160deg, #ffe6ea, #ff9aa9); border-color: #b3203a; }
+.wn-flash.out { animation: wnFlashOut .3s ease both; }
+.wn-flash-ico { font-size: 1.25rem; line-height: 1.2; flex: none; }
+.wn-flash-body { min-width: 0; max-height: 220px; overflow: auto; }
+.wn-flash-title { display: block; margin-bottom: 2px; }
+.wn-flash-line { margin-top: 3px; }
+.wn-flash-x { position: absolute; top: 4px; right: 6px; width: 22px; height: 22px; padding: 0 !important; border: 0 !important; border-radius: 50%; background: rgba(255,255,255,.6) !important;
+  color: #3a2a00 !important; font-size: 12px; line-height: 22px; cursor: pointer; box-shadow: none !important; }
+.wn-flash-track { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0,0,0,.10); }
+.wn-flash-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #b88a1e, #ffd700); }
+.notice .wn-flash-track.in-notice { border-radius: 0 0 20px 20px; height: 5px; background: rgba(255,255,255,.18); }
+.notice .wn-flash-track.in-notice .wn-flash-bar { background: linear-gradient(90deg, #fff, #ffd700); }
+@keyframes wnFlashIn { from { opacity: 0; transform: translateX(14px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes wnFlashOut { to { opacity: 0; transform: translateX(14px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .wn-flash, .wn-flash.out { animation-duration: .01ms; } }
+
+/* the old spot of the button toast (over the player buttons) is not used any more: the same text flashes in the lane */
+#opToast { display: none !important; }
+/* the Camel page cache box no longer sits above the action buttons (it flashes in the lane); if an old copy is in the page it stays hidden */
+#camelDocPreview { display: none !important; }
+
+/* 2. "Original" and "Reading now" a quarter inch (24 px) lower - away from the language chips above them */
+.two.signboards:not(.json-boards) { margin-top: 26px; }
+
+/* 3. Arebhashe chip (js/v525-arebhashe.js) - same look as the other chips, a coastal tint */
+.lp-chip.wn-chip-arb { border-color: #2e9b8f; }

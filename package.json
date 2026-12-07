@@ -1,0 +1,29 @@
+{
+  "name": "pdf-voice-and-games",
+  "version": "5.4.0",
+  "private": true,
+  "description": "PDF Voice And Games + School - build with Maven (Java) and npm. npm is installed by the build itself (mvn -Pnpm, folder .node) and is used for: the browser tests, the old-Edge syntax check of every shipped script, and building the React workbench (Non text contents view) with Vite.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "npm run test:js && npm run test:java",
+    "test:workbench": "npm --prefix workbench test",
+    "test:js": "node --test js-tests/speech.test.js js-tests/ui.test.js js-tests/hud.test.js js-tests/edu-games.test.js js-tests/visual-errors.test.js js-tests/edge-translate.test.js js-tests/cloud-voice.test.js js-tests/student.test.js js-tests/text-only.test.js js-tests/text-only-langs.test.js js-tests/flow.test.js js-tests/trans-cache.test.js js-tests/sparkle.test.js js-tests/voice-switch.test.js js-tests/lang-packs.test.js js-tests/coastal.test.js js-tests/voice-doctor.test.js js-tests/voice-gender.test.js js-tests/v4444.test.js js-tests/v44441.test.js js-tests/lang-consistency.test.js js-tests/v5.test.js js-tests/v501.test.js js-tests/v502.test.js js-tests/v503.test.js js-tests/v510.test.js js-tests/v52.test.js js-tests/v522.test.js js-tests/school522.test.js js-tests/v525.test.js js-tests/v525b.test.js js-tests/v53.test.js js-tests/v530.test.js js-tests/v5331.test.js js-tests/v5333.test.js js-tests/v5333b.test.js js-tests/v541.test.js js-tests/v542.test.js js-tests/v543.test.js js-tests/v544.test.js",
+    "check:oldedge": "es-check es2015 \"src/main/resources/static/js/*.js\" \"src/main/resources/static/school/*.js\" \"src/main/resources/static/school/games/*.js\" \"src/main/resources/static/student/*.js\"",
+    "build:web": "node scripts/build-web.js",
+    "test:java": "mvn -q test",
+    "build": "npm run check:oldedge && npm run test:js && npm run build:web && mvn -q -DskipTests clean install",
+    "build:games": "mvn -q -f games-service/pom.xml -DskipTests clean install",
+    "build:all": "npm run build:games && npm run build",
+    "start": "mvn spring-boot:run",
+    "start:games": "mvn -f games-service/pom.xml spring-boot:run",
+    "rabbitmq:up": "docker compose -f docker-compose.rabbitmq.yml up -d",
+    "rabbitmq:down": "docker compose -f docker-compose.rabbitmq.yml down"
+  },
+  "devDependencies": {
+    "es-check": "^7.2.1",
+    "fake-indexeddb": "^6.2.8",
+    "jsdom": "^25.0.1"
+  }
+}
